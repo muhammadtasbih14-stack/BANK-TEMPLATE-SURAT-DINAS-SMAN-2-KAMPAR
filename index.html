@@ -246,7 +246,7 @@
       margin-top: 4px;
     }
 
-    /* Item Editor Khusus Surat Pengantar */
+    /* Item Editor Khusus Surat Pengantar & Tembusan */
     .pengantar-item-card {
       background: #f8faf9;
       border: 1px solid #cbd5e1;
@@ -263,12 +263,29 @@
       color: var(--primary);
       margin-bottom: 6px;
     }
+    .tembusan-row {
+      display: grid;
+      grid-template-columns: 22px 1fr auto;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .tembusan-num {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      text-align: right;
+    }
+    .tembusan-row input {
+      padding: 6px 9px !important;
+      font-size: 0.83rem !important;
+    }
     .btn-mini-danger {
       background: #fee2e2;
       color: #b91c1c;
       border: 1px solid #fecaca;
       border-radius: 4px;
-      padding: 2px 7px;
+      padding: 3px 7px;
       font-size: 0.72rem;
       cursor: pointer;
     }
@@ -277,11 +294,12 @@
       color: var(--primary);
       border: 1px dashed var(--primary);
       border-radius: 6px;
-      padding: 7px 10px;
-      font-size: 0.8rem;
+      padding: 6px 10px;
+      font-size: 0.79rem;
       font-weight: 600;
       width: 100%;
       cursor: pointer;
+      margin-top: 2px;
     }
     .btn-mini-add:hover { background: #d1fae5; }
 
@@ -471,7 +489,7 @@
 
     /* Blok Tanda Tangan & QR Code Vektor Tajam Berlogo Sekolah */
     .ttd-container {
-      margin-top: 26px;
+      margin-top: 22px;
       display: flex;
       justify-content: flex-end;
       page-break-inside: avoid;
@@ -489,7 +507,7 @@
       text-align: left;
     }
     .ttd-space {
-      height: 68px;
+      height: 66px;
       display: flex;
       align-items: center;
     }
@@ -540,6 +558,26 @@
       border-radius: 3px;
       z-index: 5;
       pointer-events: none;
+    }
+
+    /* Blok Tembusan Kaki Surat */
+    .tembusan-box {
+      margin-top: 16px;
+      font-size: 11pt;
+      line-height: 1.3;
+      page-break-inside: avoid;
+      text-align: left;
+    }
+    .tembusan-title {
+      text-decoration: underline;
+      margin-bottom: 2px;
+    }
+    .tembusan-list {
+      margin: 0;
+      padding-left: 18px;
+    }
+    .tembusan-list li {
+      margin: 1px 0;
     }
 
     @media print {
@@ -803,7 +841,18 @@
       }
     ];
 
+    // Daftar Baris Tembusan Kaki Surat
+    let tembusanList = [];
+
     let nomorUrutOtomatis = "001";
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
 
     function getTahunBerjalan() {
       const tglVal = document.getElementById("tgl-surat")?.value;
@@ -834,6 +883,72 @@
       const tahun = (document.getElementById("f-tahun")?.value || getTahunBerjalan()).trim();
       const urut = (document.getElementById("f-urut")?.value || "").trim();
       return `${kode}/SMAN.2-KPR/${tahun}/${urut}`;
+    }
+
+    /* Pengelola Kolom Tembusan Kaki Surat */
+    function buatBoxTembusan() {
+      return `
+        <div class="sub-card" style="margin-top:10px; margin-bottom:0;">
+          <div class="sub-card-title">
+            <span>Tembusan Kaki Surat (Kosongkan jika tidak perlu)</span>
+          </div>
+          <div id="tembusan-editor"></div>
+          <button type="button" class="btn-mini-add" onclick="tambahTembusan()">+ Tambah Baris Tembusan</button>
+        </div>
+      `;
+    }
+
+    function renderTembusanFields() {
+      const box = document.getElementById("tembusan-editor");
+      if (!box) return;
+      box.innerHTML = tembusanList.map((val, idx) => `
+        <div class="tembusan-row">
+          <span class="tembusan-num">${idx + 1}.</span>
+          <input type="text" value="${escapeHtml(val)}" placeholder="Isi tujuan tembusan ke-${idx + 1}..." oninput="ubahTembusan(${idx}, this.value)">
+          ${tembusanList.length > 1
+            ? `<button type="button" class="btn-mini-danger" title="Hapus baris" onclick="hapusTembusan(${idx})">&times;</button>`
+            : `<span style="width:22px;"></span>`
+          }
+        </div>
+      `).join("");
+    }
+
+    function ubahTembusan(idx, val) {
+      tembusanList[idx] = val;
+      renderSurat();
+    }
+
+    function tambahTembusan() {
+      tembusanList.push("");
+      renderTembusanFields();
+      renderSurat();
+    }
+
+    function hapusTembusan(idx) {
+      tembusanList.splice(idx, 1);
+      renderTembusanFields();
+      renderSurat();
+    }
+
+    function renderTembusanHTML(label = "Tembusan :") {
+      const aktif = tembusanList.map(t => t.trim()).filter(Boolean);
+      if (aktif.length === 0) return "";
+      if (aktif.length === 1) {
+        return `
+          <div class="tembusan-box">
+            <div class="tembusan-title">${escapeHtml(label)}</div>
+            <div>${escapeHtml(aktif[0])}</div>
+          </div>
+        `;
+      }
+      return `
+        <div class="tembusan-box">
+          <div class="tembusan-title">${escapeHtml(label)}</div>
+          <ol class="tembusan-list">
+            ${aktif.map(item => `<li>${escapeHtml(item)}</li>`).join("")}
+          </ol>
+        </div>
+      `;
     }
 
     function cekPin() {
@@ -938,11 +1053,11 @@
           <div class="grid-2">
             <div class="form-group" style="margin-bottom:0;">
               <label>Banyaknya</label>
-              <input type="text" value="${item.banyak}" oninput="ubahItemPengantar(${idx}, 'banyak', this.value)">
+              <input type="text" value="${escapeHtml(item.banyak)}" oninput="ubahItemPengantar(${idx}, 'banyak', this.value)">
             </div>
             <div class="form-group" style="margin-bottom:0;">
               <label>Keterangan</label>
-              <input type="text" value="${item.ket}" oninput="ubahItemPengantar(${idx}, 'ket', this.value)">
+              <input type="text" value="${escapeHtml(item.ket)}" oninput="ubahItemPengantar(${idx}, 'ket', this.value)">
             </div>
           </div>
         </div>
@@ -969,6 +1084,11 @@
     // Definisi Lengkap 14 Template Surat Dinas
     const templates = {
       tugas: {
+        defaultTembusan: [
+          "Kepala Dinas Pendidikan Provinsi Riau di Pekanbaru",
+          "Pengawas Pembina SMA Negeri 2 Kampar",
+          "Arsip"
+        ],
         fields: () => `
           <div class="autofill-box">
             <div class="form-group" style="margin-bottom:0;">
@@ -992,6 +1112,7 @@
             <div class="form-group"><label>Hari / Tanggal Pelaksanaan</label><input id="f-waktu" value="Kamis, 17 Desember 2026" oninput="renderSurat()"></div>
             <div class="form-group"><label>Tempat Pelaksanaan</label><input id="f-tempat" value="Aula Dinas Pendidikan Prov. Riau, Pekanbaru" oninput="renderSurat()"></div>
           </div>
+          ${buatBoxTembusan()}
         `,
         render: (d) => `
           <div class="judul-surat">
@@ -1015,6 +1136,7 @@
           </table>
           <p class="justify" style="margin-top:14px;">Demikian Surat Tugas ini diberikan untuk dilaksanakan dengan penuh tanggung jawab dan melaporkan hasilnya kepada Kepala Sekolah setelah selesai melaksanakan tugas.</p>
           ${blokTTD("Dikeluarkan di", d)}
+          ${renderTembusanHTML()}
         `
       },
 
@@ -1114,6 +1236,11 @@
       },
 
       dispensasi: {
+        defaultTembusan: [
+          "Wakil Kepala Sekolah Bidang Kesiswaan",
+          "Wali Kelas dan Bapak/Ibu Guru Mata Pelajaran",
+          "Arsip"
+        ],
         fields: () => `
           <div class="autofill-box">
             <div class="form-group" style="margin-bottom:0;">
@@ -1137,6 +1264,7 @@
             <div class="form-group"><label>Pukul / Waktu</label><input id="f-disp-waktu" value="07.30 WIB s.d. Selesai" oninput="renderSurat()"></div>
           </div>
           <div class="form-group"><label>Tempat Kegiatan</label><input id="f-disp-tempat" value="SMA Negeri 1 Bangkinang Kota" oninput="renderSurat()"></div>
+          ${buatBoxTembusan()}
         `,
         render: (d) => `
           <div class="judul-surat">
@@ -1157,10 +1285,16 @@
           </table>
           <p class="justify" style="margin-top:12px;">Demikian surat dispensasi ini diberikan kepada yang bersangkutan agar dapat diketahui oleh Bapak/Ibu Guru mata pelajaran dan dipergunakan sebagaimana mestinya.</p>
           ${blokTTD("Dikeluarkan di", d)}
+          ${renderTembusanHTML()}
         `
       },
 
       panggilan_ortu: {
+        defaultTembusan: [
+          "Wakil Kepala Sekolah Bidang Kesiswaan",
+          "Wali Kelas yang bersangkutan",
+          "Arsip Bimbingan Konseling (BK)"
+        ],
         fields: () => `
           <div class="autofill-box">
             <div class="form-group" style="margin-bottom:0;">
@@ -1190,6 +1324,7 @@
           <div class="form-group"><label>Tempat</label><input id="f-pgl-tempat" value="Ruang Bimbingan Konseling (BK) SMA Negeri 2 Kampar" oninput="renderSurat()"></div>
           <div class="form-group"><label>Menghadap Kepada</label><input id="f-pgl-menghadap" value="Guru Bimbingan Konseling (BK) / Wali Kelas" oninput="renderSurat()"></div>
           <div class="form-group"><label>Keperluan / Hal yang Dibicarakan</label><textarea id="f-pgl-keperluan" oninput="renderSurat()">Pembinaan kedisiplinan dan koordinasi perkembangan hasil belajar peserta didik di sekolah.</textarea></div>
+          ${buatBoxTembusan()}
         `,
         render: (d) => `
           <table class="tabel-data" style="margin-bottom:14px;">
@@ -1208,6 +1343,7 @@
           </table>
           <p class="justify" style="text-indent:35px;">Mengingat pentingnya hal tersebut, kehadiran Bapak/Ibu tepat pada waktunya sangat kami harapkan. Atas perhatian dan kerja samanya diucapkan terima kasih.</p>
           ${blokTTD(null, d)}
+          ${renderTembusanHTML()}
         `
       },
 
@@ -1252,6 +1388,11 @@
       },
 
       nota_dinas: {
+        defaultTembusan: [
+          "Wakil Kepala Sekolah Bidang Kurikulum",
+          "Kepala Tenaga Administrasi Sekolah",
+          "Arsip"
+        ],
         fields: () => `
           ${buatInputNomor("800")}
           <div class="form-group"><label>Yth. (Penerima Internal)</label><input id="f-nd-yth" value="Wakil Kepala Sekolah, Majelis Guru, dan Staf Tata Usaha SMA Negeri 2 Kampar" oninput="renderSurat()"></div>
@@ -1267,6 +1408,7 @@
             <label>Isi Nota Dinas</label>
             <textarea id="f-nd-isi" style="min-height:115px;" oninput="renderSurat()">Sehubungan dengan berakhirnya kegiatan pembelajaran dan Penilaian Sumatif Akhir Semester Ganjil Tahun Pelajaran 2026/2027, diminta kepada Bapak/Ibu Guru mata pelajaran dan Wali Kelas agar segera menyerahkan leger nilai rapor serta kelengkapan administrasi pembelajaran kepada Wakil Kepala Bidang Kurikulum paling lambat hari Sabtu, 19 Desember 2026 pukul 12.00 WIB.\n\nDemikian disampaikan untuk menjadi perhatian dan dilaksanakan sebagaimana mestinya. Atas kerja samanya diucapkan terima kasih.</textarea>
           </div>
+          ${buatBoxTembusan()}
         `,
         render: (d) => `
           <div class="judul-surat" style="margin-bottom:14px;">
@@ -1283,6 +1425,7 @@
           </table>
           <div class="justify pre-line" style="text-indent:0;">${d.ndIsi}</div>
           ${blokTTD(null, d)}
+          ${renderTembusanHTML()}
         `
       },
 
@@ -1366,6 +1509,11 @@
       },
 
       permohonan: {
+        defaultTembusan: [
+          "Kepala Cabang Dinas Pendidikan Wilayah III di Bangkinang",
+          "Ketua Komite SMA Negeri 2 Kampar",
+          "Arsip"
+        ],
         fields: () => `
           ${buatInputNomor("422")}
           <div class="grid-2">
@@ -1386,6 +1534,7 @@
             <label>Paragraf Penutup</label>
             <textarea id="f-prm-penutup" style="min-height:58px;" oninput="renderSurat()">Demikian surat permohonan ini kami sampaikan. Besar harapan kami agar permohonan ini dapat dikabulkan. Atas perhatian dan kerja samanya diucapkan terima kasih.</textarea>
           </div>
+          ${buatBoxTembusan()}
         `,
         render: (d) => `
           <table class="tabel-data" style="margin-bottom:14px;">
@@ -1398,10 +1547,16 @@
           <div class="justify pre-line" style="margin:10px 0;">${d.prmIsi}</div>
           <p class="justify" style="text-indent:35px;">${d.prmPenutup}</p>
           ${blokTTD(null, d)}
+          ${renderTembusanHTML()}
         `
       },
 
       undangan: {
+        defaultTembusan: [
+          "Pengawas Pembina SMA Negeri 2 Kampar",
+          "Ketua Komite SMA Negeri 2 Kampar",
+          "Arsip"
+        ],
         fields: () => `
           ${buatInputNomor("005")}
           <div class="grid-2">
@@ -1416,6 +1571,7 @@
           </div>
           <div class="form-group"><label>Tempat</label><input id="f-tempat" value="Ruang Majelis Guru SMA Negeri 2 Kampar" oninput="renderSurat()"></div>
           <div class="form-group"><label>Agenda / Acara</label><input id="f-acara" value="Rapat Pleno Evaluasi Nilai Rapor Semester Ganjil" oninput="renderSurat()"></div>
+          ${buatBoxTembusan()}
         `,
         render: (d) => `
           <table class="tabel-data" style="margin-bottom:14px;">
@@ -1433,10 +1589,16 @@
           </table>
           <p class="justify" style="text-indent:35px;">Demikian undangan ini kami sampaikan. Mengingat pentingnya acara tersebut, kehadiran Bapak/Ibu tepat pada waktunya sangat kami harapkan. Atas perhatiannya diucapkan terima kasih.</p>
           ${blokTTD(null, d)}
+          ${renderTembusanHTML()}
         `
       },
 
       edaran: {
+        defaultTembusan: [
+          "Kepala Dinas Pendidikan Provinsi Riau di Pekanbaru",
+          "Kepala Cabang Dinas Pendidikan Wilayah III di Bangkinang",
+          "Ketua Komite SMA Negeri 2 Kampar"
+        ],
         fields: () => `
           ${buatInputNomor("422")}
           <div class="form-group"><label>Sasaran Edaran (Yth.)</label><textarea id="f-ed-yth" oninput="renderSurat()">1. Bapak/Ibu Majelis Guru dan Tenaga Kependidikan\n2. Seluruh Peserta Didik SMA Negeri 2 Kampar\n3. Orang Tua / Wali Peserta Didik</textarea></div>
@@ -1445,6 +1607,7 @@
             <label>Isi / Ketentuan Surat Edaran</label>
             <textarea id="f-ed-isi" style="min-height:130px;" oninput="renderSurat()">Berdasarkan Kalender Pendidikan Dinas Pendidikan Provinsi Riau Tahun Pelajaran 2026/2027, dengan ini disampaikan ketentuan sebagai berikut:\n\n1. Pembagian Rapor Semester Ganjil dilaksanakan pada hari Sabtu, 19 Desember 2026 bertempat di ruang kelas masing-masing.\n2. Libur Semester Ganjil dimulai pada tanggal 21 Desember 2026 sampai dengan 2 Januari 2027.\n3. Kegiatan Pembelajaran Semester Genap Tahun Pelajaran 2026/2027 dimulai kembali pada hari Senin, 4 Januari 2027 pukul 07.15 WIB diawali dengan Upacara Bendera.\n4. Selama masa libur, peserta didik diharapkan tetap menjaga nama baik sekolah dan memanfaatkan waktu untuk kegiatan positif di lingkungan keluarga.</textarea>
           </div>
+          ${buatBoxTembusan()}
         `,
         render: (d) => `
           <div style="margin-bottom:12px;">
@@ -1462,6 +1625,7 @@
           <div class="justify pre-line">${d.edIsi}</div>
           <p class="justify" style="margin-top:12px;">Demikian surat edaran ini disampaikan untuk diketahui, dipedomani, dan dilaksanakan sebagaimana mestinya.</p>
           ${blokTTD("Ditetapkan di", d)}
+          ${renderTembusanHTML()}
         `
       },
 
@@ -1602,12 +1766,18 @@
       },
 
       sk: {
+        defaultTembusan: [
+          "Kepala Dinas Pendidikan Provinsi Riau di Pekanbaru",
+          "Pengawas Pembina SMA Negeri 2 Kampar",
+          "Masing-masing yang bersangkutan untuk dilaksanakan"
+        ],
         fields: () => `
           ${buatInputNomor("421.3")}
           <div class="form-group"><label>Tentang (Judul SK)</label><textarea id="f-tentang" oninput="renderSurat()">PENETAPAN PANITIA PELAKSANA SISTEM PENERIMAAN MURID BARU (SPMB) SMA NEGERI 2 KAMPAR TAHUN PELAJARAN 2026/2027</textarea></div>
           <div class="form-group"><label>Konsiderans Menimbang</label><textarea id="f-menimbang" oninput="renderSurat()">bahwa dalam rangka kelancaran dan ketertiban pelaksanaan Sistem Penerimaan Murid Baru (SPMB) di SMA Negeri 2 Kampar, dipandang perlu membentuk dan menetapkan Panitia Pelaksana melalui Surat Keputusan Kepala Sekolah.</textarea></div>
           <div class="form-group"><label>Konsiderans Mengingat (Pisahkan baris baru)</label><textarea id="f-mengingat" oninput="renderSurat()">1. Undang-Undang Nomor 20 Tahun 2003 tentang Sistem Pendidikan Nasional;\n2. Peraturan Menteri Pendidikan Dasar dan Menengah tentang Penerimaan Murid Baru;\n3. Hasil Rapat Dewan Guru SMA Negeri 2 Kampar tanggal 15 Desember 2026.</textarea></div>
           <div class="form-group"><label>Diktum KESATU</label><textarea id="f-kesatu" oninput="renderSurat()">Menetapkan Susunan Panitia Pelaksana SPMB SMA Negeri 2 Kampar Tahun Pelajaran 2026/2027 sebagaimana tercantum dalam lampiran keputusan ini.</textarea></div>
+          ${buatBoxTembusan()}
         `,
         render: (d) => `
           <div class="judul-surat" style="margin-bottom:10px;">
@@ -1629,6 +1799,7 @@
             <tr><td>KETIGA</td><td>:</td><td class="justify">Keputusan ini mulai berlaku sejak tanggal ditetapkan dengan ketentuan apabila terdapat kekeliruan akan diperbaiki sebagaimana mestinya.</td></tr>
           </table>
           ${blokTTD("Ditetapkan di", d)}
+          ${renderTembusanHTML("Tembusan disampaikan kepada Yth. :")}
         `
       }
     };
@@ -1870,9 +2041,14 @@
 
     function gantiTemplate() {
       const jenis = document.getElementById("jenis-surat").value;
-      document.getElementById("dynamic-fields").innerHTML = templates[jenis].fields();
+      const tpl = templates[jenis];
+      tembusanList = tpl.defaultTembusan ? [...tpl.defaultTembusan] : [];
+      document.getElementById("dynamic-fields").innerHTML = tpl.fields();
       if (jenis === "pengantar") {
         renderPengantarFields();
+      }
+      if (tpl.defaultTembusan) {
+        renderTembusanFields();
       }
       isiDropdownMaster();
       renderSurat();
