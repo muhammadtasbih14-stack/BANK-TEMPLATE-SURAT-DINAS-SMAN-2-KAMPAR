@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Bank Template Surat - SMA Negeri 2 Kampar</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"
-          onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"
+          onload="if(typeof renderSurat==='function') renderSurat();"
+          onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';"></script>
   <style>
     :root {
       --primary: #1e3a8a;
@@ -373,14 +374,14 @@
     }
     .justify { text-align: justify; }
 
-    /* Blok Tanda Tangan & QR Code HD Berlogo Sekolah */
+    /* Blok Tanda Tangan & QR Code Vektor Tajam Berlogo Sekolah */
     .ttd-container {
       margin-top: 26px;
       display: flex;
       justify-content: flex-end;
     }
     .ttd-box {
-      width: 295px;
+      width: 305px;
       text-align: left;
     }
     .ttd-space {
@@ -390,7 +391,7 @@
     }
     .ttd-space.qr-mode {
       height: auto;
-      min-height: 92px;
+      min-height: 98px;
       padding: 8px 0;
     }
     .qr-badge {
@@ -407,9 +408,8 @@
     }
     .qr-wrapper {
       position: relative;
-      width: 84px;
-      height: 84px;
-      padding: 4px; /* Quiet zone putih 4px agar kamera HP langsung mendeteksi sudut QR */
+      width: 86px;
+      height: 86px;
       background: #ffffff;
       flex-shrink: 0;
       display: flex;
@@ -417,33 +417,23 @@
       justify-content: center;
     }
     #qrcode-target {
-      width: 76px;
-      height: 76px;
+      width: 86px;
+      height: 86px;
       display: flex;
       align-items: center;
       justify-content: center;
-    }
-    #qrcode-target img,
-    #qrcode-target canvas {
-      width: 76px !important;
-      height: 76px !important;
-      image-rendering: -moz-crisp-edges;
-      image-rendering: -webkit-crisp-edges;
-      image-rendering: pixelated;
-      image-rendering: crisp-edges;
     }
     .qr-center-logo {
       position: absolute;
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      width: 20px;
-      height: 20px;
+      width: 21px;
+      height: 21px;
       object-fit: contain;
       background: #ffffff;
-      padding: 2px;
+      padding: 1.5px;
       border-radius: 3px;
-      box-shadow: 0 0 0 1.5px #ffffff;
       z-index: 5;
       pointer-events: none;
     }
@@ -831,7 +821,7 @@
           <table class="tabel-data">
             <tr><td style="width:90px;">Dasar</td><td style="width:15px;">:</td><td class="justify">${d.dasar}</td></tr>
           </table>
-          <p style="text-align:center; font-weight:bold; margin:14px 0;">MEMERINTAHKAN :</p>
+          <p style="text-align:center; font-weight:bold; margin:14px 0;">MENUGASKAN :</p>
           <table class="tabel-data">
             <tr><td style="width:90px;">Kepada</td><td style="width:15px;">:</td><td style="width:150px;">Nama</td><td style="width:15px;">:</td><td><b>${d.nama}</b></td></tr>
             <tr><td></td><td></td><td>NIP</td><td>:</td><td>${d.nip}</td></tr>
@@ -1037,7 +1027,8 @@
              </div>
              <div>
                <div style="font-weight:700; color:#0f172a; margin-bottom:2px;">DOKUMEN SAH ELEKTRONIK</div>
-               <div>Ditandatangani oleh Kepala SMA Negeri 2 Kampar</div>
+               <div>Ditandatangani oleh:</div>
+               <div style="white-space:nowrap;">Kepala SMA Negeri 2 Kampar</div>
                <div style="margin-top:2px;"><b>No: ${d.nomor}</b></div>
              </div>
            </div>`
@@ -1063,24 +1054,52 @@
     function renderQRCode(d) {
       const target = document.getElementById("qrcode-target");
       if (!target) return;
-      target.innerHTML = "";
 
-      // Payload ringkas agar modul QR berukuran besar dan mudah terbaca kamera HP
-      const payload = `SMAN 2 KAMPAR\nSAH ELEKTRONIK\nNo: ${d.nomor}\nTgl: ${d.tglIndo}\nTTD: ${d.kepsek}`;
+      const payload = `SMAN 2 KAMPAR | SAH | No: ${d.nomor} | Tgl: ${d.tglIndo}`;
 
-      if (typeof QRCode !== "undefined") {
-        // Render internal 256x256 px (HD) lalu diskalakan tajam ke 76x76 px via CSS
-        new QRCode(target, {
-          text: payload,
-          width: 256,
-          height: 256,
-          colorDark: "#000000",
-          colorLight: "#ffffff",
-          correctLevel: QRCode.CorrectLevel.H
-        });
-      } else {
-        target.innerHTML = `<div style="width:76px; height:76px; border:1px solid #000; display:flex; align-items:center; justify-content:center; font-size:7pt; font-weight:bold; text-align:center;">QR<br>VALID</div>`;
+      if (typeof qrcode !== "undefined") {
+        try {
+          const qr = qrcode(0, "Q");
+          qr.addData(payload);
+          qr.make();
+
+          const count = qr.getModuleCount();
+          const quiet = 2; // Ruang putih tepi 2 modul agar scanner langsung mengenali QR
+          const total = count + quiet * 2;
+
+          // Kosongkan modul tepat di belakang logo sekolah agar tidak ada bintik hitam terpotong
+          const clearRadius = Math.floor(count * 0.12);
+          const center = (count - 1) / 2;
+
+          let rects = "";
+          for (let r = 0; r < count; r++) {
+            for (let c = 0; c < count; c++) {
+              if (Math.abs(r - center) <= clearRadius && Math.abs(c - center) <= clearRadius) {
+                continue;
+              }
+              if (qr.isDark(r, c)) {
+                rects += `<rect x="${c + quiet}" y="${r + quiet}" width="1" height="1" fill="#000000"/>`;
+              }
+            }
+          }
+
+          target.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 viewBox="0 0 ${total} ${total}"
+                 width="86" height="86"
+                 shape-rendering="crispEdges"
+                 style="display:block; width:86px; height:86px; background:#ffffff;">
+              <rect width="${total}" height="${total}" fill="#ffffff"/>
+              ${rects}
+            </svg>
+          `;
+          return;
+        } catch (err) {
+          console.error("QR SVG Error:", err);
+        }
       }
+
+      target.innerHTML = `<div style="width:86px; height:86px; border:1px solid #000; display:flex; align-items:center; justify-content:center; font-size:7.5pt; font-weight:bold; text-align:center;">QR<br>VALID</div>`;
     }
 
     function gantiTemplate() {
