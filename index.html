@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bank Template Surat - SMA Negeri 2 Kampar</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"
+          onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';"></script>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-hover: #1d4ed8;
+      --bg: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --paper-w: 215mm;
+      --paper-h: 330mm;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    /* Layar Kunci PIN */
+    #pin-overlay {
+      position: fixed;
+      inset: 0;
+      background: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 16px;
+    }
+    .pin-card {
+      background: #fff;
+      padding: 28px;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 360px;
+      text-align: center;
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.3);
+    }
+    .pin-card h2 { margin: 0 0 8px; font-size: 1.25rem; color: var(--primary); }
+    .pin-card p { margin: 0 0 18px; font-size: 0.875rem; color: #475569; }
+    .pin-card input {
+      width: 100%;
+      padding: 12px;
+      font-size: 1.25rem;
+      text-align: center;
+      letter-spacing: 6px;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+
+    /* Modal Catat Surat Manual */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9000;
+      padding: 16px;
+    }
+    .modal-card {
+      background: #fff;
+      padding: 22px;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 460px;
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.25);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 8px;
+    }
+    .modal-header h3 { margin: 0; font-size: 1.05rem; color: var(--primary); }
+    .btn-close-modal {
+      background: none;
+      border: none;
+      font-size: 1.3rem;
+      cursor: pointer;
+      color: #64748b;
+    }
+
+    /* Header Aplikasi */
+    header.app-bar {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    header.app-bar h1 { margin: 0; font-size: 1.05rem; font-weight: 600; }
+    header.app-bar span { font-size: 0.8rem; opacity: 0.85; }
+    .sync-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      background: rgba(255,255,255,0.14);
+      padding: 5px 10px;
+      border-radius: 6px;
+    }
+    .btn-sync-mini {
+      background: #fff;
+      color: var(--primary);
+      border: none;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Layout Utama */
+    .workspace {
+      display: grid;
+      grid-template-columns: 440px 1fr;
+      gap: 20px;
+      padding: 20px;
+      max-width: 1520px;
+      margin: 0 auto;
+    }
+    @media (max-width: 1024px) {
+      .workspace { grid-template-columns: 1fr; padding: 12px; }
+    }
+
+    /* Panel Formulir */
+    .editor-panel {
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      height: fit-content;
+    }
+    .autofill-box {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+    }
+    .autofill-box label {
+      color: #1e40af !important;
+      font-size: 0.8rem;
+    }
+    .form-group { margin-bottom: 13px; }
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: #334155;
+    }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-family: inherit;
+      background: #fff;
+    }
+    .form-group textarea { resize: vertical; min-height: 70px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* Pembangun Format Nomor Surat */
+    .nomor-builder {
+      display: grid;
+      grid-template-columns: 74px auto 62px auto 1fr;
+      align-items: center;
+      gap: 4px;
+      background: #f8fafc;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    .nomor-builder input {
+      padding: 6px 7px !important;
+      text-align: center;
+      font-weight: 600;
+      font-size: 0.85rem !important;
+    }
+    .nomor-fixed {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #334155;
+      white-space: nowrap;
+      user-select: none;
+    }
+    .nomor-hint {
+      font-size: 0.74rem;
+      color: #64748b;
+      margin-top: 4px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 18px;
+    }
+    button.action-btn {
+      padding: 11px 16px;
+      border: none;
+      border-radius: 7px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: #059669; color: #fff; }
+    .btn-success:hover { background: #047857; }
+    .btn-outline {
+      background: #f8fafc;
+      color: #1e3a8a;
+      border: 1px solid #93c5fd !important;
+    }
+    .btn-outline:hover { background: #eff6ff; }
+
+    /* Area Pratinjau Kertas */
+    .preview-wrapper {
+      background: #cbd5e1;
+      padding: 24px;
+      border-radius: 10px;
+      overflow-x: auto;
+      display: flex;
+      justify-content: center;
+    }
+    .paper-sheet {
+      background: #fff;
+      width: var(--paper-w);
+      min-height: var(--paper-h);
+      padding: 15mm 18mm 20mm 22mm;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.18);
+      font-family: 'Times New Roman', Times, serif;
+      font-size: 12pt;
+      line-height: 1.38;
+      color: #000;
+    }
+
+    /* Kop Surat Resmi dengan Logo Kiri & Kanan */
+    .kop-surat {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 3px double #000;
+      padding-bottom: 7px;
+      margin-bottom: 16px;
+      color: #000;
+      gap: 6px;
+    }
+    .kop-logo-box {
+      width: 74px;
+      height: 82px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .kop-logo-box img {
+      max-width: 100%;
+      max-height: 80px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+    .kop-logo-fallback {
+      width: 68px;
+      height: 76px;
+      border: 1px dashed #94a3b8;
+      font-family: Arial, sans-serif;
+      font-size: 8pt;
+      color: #64748b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 4px;
+    }
+    .kop-center {
+      flex: 1;
+      text-align: center;
+    }
+    .kop-center .instansi-1 {
+      font-family: Calibri, Arial, sans-serif;
+      font-size: 13pt;
+      font-weight: bold;
+      letter-spacing: 0.4px;
+      line-height: 1.15;
+    }
+    .kop-center .instansi-2 {
+      font-family: Calibri, Arial, sans-serif;
+      font-size: 14.5pt;
+      font-weight: bold;
+      letter-spacing: 0.4px;
+      line-height: 1.15;
+    }
+    .kop-center .sekolah {
+      font-family: 'Times New Roman', Times, serif;
+      font-size: 18.5pt;
+      font-weight: bold;
+      letter-spacing: 0.6px;
+      line-height: 1.15;
+      margin: 1px 0;
+    }
+    .kop-center .akreditasi {
+      font-family: 'Times New Roman', Times, serif;
+      font-size: 11.5pt;
+      font-weight: bold;
+      line-height: 1.2;
+      margin-bottom: 2px;
+    }
+    .kop-center .alamat-jalan {
+      font-family: Calibri, Arial, sans-serif;
+      font-size: 9.8pt;
+      line-height: 1.25;
+    }
+    .kop-meta {
+      margin: 1px auto 0;
+      border-collapse: collapse;
+      font-family: Calibri, Arial, sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.25;
+      text-align: left;
+      white-space: nowrap;
+    }
+    .kop-meta td {
+      padding: 0 2px;
+      vertical-align: top;
+    }
+    .kop-meta td.lbl { padding-right: 5px; }
+    .kop-meta td.gap { width: 16px; }
+
+    /* Tipografi Isi Surat */
+    .judul-surat {
+      text-align: center;
+      margin: 10px 0 18px;
+    }
+    .judul-surat .nama-surat {
+      font-weight: bold;
+      font-size: 13pt;
+      text-decoration: underline;
+      text-transform: uppercase;
+    }
+    .judul-surat .nomor-surat { font-size: 12pt; }
+
+    table.tabel-data {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 12px;
+    }
+    table.tabel-data td {
+      vertical-align: top;
+      padding: 2.5px 4px;
+    }
+    .justify { text-align: justify; }
+
+    /* Blok Tanda Tangan & QR Code HD Berlogo Sekolah */
+    .ttd-container {
+      margin-top: 26px;
+      display: flex;
+      justify-content: flex-end;
+    }
+    .ttd-box {
+      width: 295px;
+      text-align: left;
+    }
+    .ttd-space {
+      height: 68px;
+      display: flex;
+      align-items: center;
+    }
+    .ttd-space.qr-mode {
+      height: auto;
+      min-height: 92px;
+      padding: 8px 0;
+    }
+    .qr-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 6px 10px 6px 6px;
+      background: #ffffff;
+      font-size: 8.2pt;
+      line-height: 1.3;
+      font-family: Calibri, Arial, sans-serif;
+    }
+    .qr-wrapper {
+      position: relative;
+      width: 84px;
+      height: 84px;
+      padding: 4px; /* Quiet zone putih 4px agar kamera HP langsung mendeteksi sudut QR */
+      background: #ffffff;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #qrcode-target {
+      width: 76px;
+      height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #qrcode-target img,
+    #qrcode-target canvas {
+      width: 76px !important;
+      height: 76px !important;
+      image-rendering: -moz-crisp-edges;
+      image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .qr-center-logo {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 20px;
+      height: 20px;
+      object-fit: contain;
+      background: #ffffff;
+      padding: 2px;
+      border-radius: 3px;
+      box-shadow: 0 0 0 1.5px #ffffff;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      body { background: #fff; }
+      #pin-overlay, .modal-backdrop, header.app-bar, .editor-panel { display: none !important; }
+      .workspace { display: block; padding: 0; margin: 0; }
+      .preview-wrapper { background: #fff; padding: 0; overflow: visible; }
+      .paper-sheet {
+        box-shadow: none;
+        margin: 0;
+        width: 100%;
+        min-height: auto;
+        padding: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Daftar Saran Kode Klasifikasi Surat Dinas -->
+  <datalist id="kode-klasifikasi-list">
+    <option value="005">005 - Undangan</option>
+    <option value="094">094 - SPPD / Perjalanan Dinas</option>
+    <option value="421.3">421.3 - Pendidikan Menengah / Kesiswaan / SK</option>
+    <option value="422">422 - Administrasi Sekolah</option>
+    <option value="800">800 - Kepegawaian / Surat Tugas</option>
+    <option value="900">900 - Keuangan</option>
+  </datalist>
+
+  <!-- PIN Proteksi Staf TU -->
+  <div id="pin-overlay">
+    <div class="pin-card">
+      <h2>Bank Template Surat</h2>
+      <p>Tata Usaha SMA Negeri 2 Kampar<br>Masukkan PIN Petugas (Default: <b>2026</b>)</p>
+      <input type="password" id="pin-input" maxlength="6" placeholder="••••" onkeyup="if(event.key==='Enter') cekPin()" />
+      <button class="action-btn btn-primary" style="width:100%" onclick="cekPin()">Buka Sistem</button>
+    </div>
+  </div>
+
+  <!-- Modal Pencatatan Surat Manual ke Google Sheets -->
+  <div id="manual-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Catat Agenda Surat Manual</h3>
+        <button class="btn-close-modal" onclick="tutupModalManual()">&times;</button>
+      </div>
+      <p style="font-size:0.8rem; color:#475569; margin:0 0 12px;">
+        Gunakan formulir ini untuk merekap surat yang dibuat atau diagendakan secara manual agar tetap tercatat di Google Sheets.
+      </p>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Tanggal Surat</label>
+          <input type="date" id="m-tanggal" />
+        </div>
+        <div class="form-group">
+          <label>Jenis Surat</label>
+          <input type="text" id="m-jenis" list="jenis-manual-list" value="SURAT KELUAR (MANUAL)" />
+          <datalist id="jenis-manual-list">
+            <option value="SURAT KELUAR (MANUAL)">
+            <option value="SURAT TUGAS (MANUAL)">
+            <option value="UNDANGAN (MANUAL)">
+            <option value="SK KEPALA SEKOLAH (MANUAL)">
+            <option value="SURAT KETERANGAN (MANUAL)">
+            <option value="SURAT EDARAN (MANUAL)">
+          </datalist>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Nomor Surat Manual</label>
+        <div class="nomor-builder">
+          <input type="text" id="m-kode" list="kode-klasifikasi-list" placeholder="Kode" />
+          <span class="nomor-fixed">/SMAN.2-KPR/</span>
+          <input type="text" id="m-tahun" maxlength="4" />
+          <span class="nomor-fixed">/</span>
+          <input type="text" id="m-urut" placeholder="No. Urut" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Perihal / Tujuan Surat</label>
+        <textarea id="m-perihal" placeholder="Contoh: Surat Pengantar Berkas ke Dinas Pendidikan Prov. Riau"></textarea>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="action-btn btn-outline" onclick="tutupModalManual()">Batal</button>
+        <button class="action-btn btn-success" onclick="simpanManualKeAgenda()">Simpan ke Google Sheets</button>
+      </div>
+    </div>
+  </div>
+
+  <header class="app-bar">
+    <div>
+      <h1>BANK TEMPLATE SURAT DINAS</h1>
+      <span>SMA Negeri 2 Kampar — Sistem Persuratan Digital</span>
+    </div>
+    <div class="sync-bar">
+      <span id="status-sync">Database: Data Simulasi</span>
+      <button class="btn-sync-mini" onclick="muatMasterData()">Sync Cloud</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- PANEL KIRI: FORMULIR ISIAN -->
+    <section class="editor-panel">
+      <div class="form-group">
+        <label>1. Pilih Jenis Template Surat</label>
+        <select id="jenis-surat" onchange="gantiTemplate()">
+          <option value="tugas">Surat Tugas (Auto-Fill GTK)</option>
+          <option value="keterangan_siswa">Surat Keterangan Siswa (Auto-Fill Siswa)</option>
+          <option value="undangan">Surat Undangan Rapat / Kegiatan</option>
+          <option value="sk">Surat Keputusan (SK) Kepala Sekolah</option>
+        </select>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Ukuran Kertas</label>
+          <select id="ukuran-kertas" onchange="ubahKertas()">
+            <option value="F4">F4 / Folio (215 × 330 mm)</option>
+            <option value="A4">A4 (210 × 297 mm)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Mode Tanda Tangan</label>
+          <select id="mode-ttd" onchange="renderSurat()">
+            <option value="basah">TTD Basah & Stempel</option>
+            <option value="qr">QR Code Validasi Elektronik</option>
+          </select>
+        </div>
+      </div>
+
+      <hr style="border:0; border-top:1px solid #e2e8f0; margin:14px 0;">
+
+      <!-- Kontainer Input Dinamis -->
+      <div id="dynamic-fields"></div>
+
+      <hr style="border:0; border-top:1px solid #e2e8f0; margin:14px 0;">
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Tanggal Surat</label>
+          <input type="date" id="tgl-surat" onchange="sinkronTahunTanggal()" />
+        </div>
+        <div class="form-group">
+          <label>Nama Kepala Sekolah</label>
+          <input type="text" id="nama-kepsek" value="Nama Kepala Sekolah, S.Pd., M.Pd." oninput="renderSurat()" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>NIP Kepala Sekolah</label>
+        <input type="text" id="nip-kepsek" value="19750101 200003 1 001" oninput="renderSurat()" />
+      </div>
+
+      <div class="btn-group">
+        <button class="action-btn btn-primary" onclick="cetakPDF()">Cetak / Simpan PDF (Siap Kirim WA)</button>
+        <button class="action-btn btn-success" onclick="simpanKeAgenda()">Catat Nomor ke Google Sheets</button>
+        <button class="action-btn btn-outline" onclick="bukaModalManual()">+ Catat Agenda Surat Manual</button>
+      </div>
+    </section>
+
+    <!-- PANEL KANAN: PRATINJAU KERTAS -->
+    <section class="preview-wrapper">
+      <div class="paper-sheet" id="paper-preview">
+        <!-- Kop Surat Resmi dengan Logo Kiri (Riau) & Logo Kanan (Sekolah) -->
+        <div class="kop-surat">
+          <div class="kop-logo-box">
+            <img src="logo-riau.png" alt="Logo Prov. Riau"
+                 onerror="this.outerHTML='<div class=\'kop-logo-fallback\'>logo-riau.png</div>'">
+          </div>
+
+          <div class="kop-center">
+            <div class="instansi-1">PEMERINTAH PROVINSI RIAU</div>
+            <div class="instansi-2">DINAS PENDIDIKAN</div>
+            <div class="sekolah">SMA NEGERI 2 KAMPAR</div>
+            <div class="akreditasi">Akreditasi “A”</div>
+            <div class="alamat-jalan">Jl. Rumbio – Kebun Durian Km. 01 Kecamatan Kampar - 28461</div>
+            <table class="kop-meta">
+              <tr>
+                <td class="lbl">website</td>
+                <td>:</td>
+                <td>www.smanegeri2kampar.sch.id</td>
+                <td class="gap"></td>
+                <td class="lbl">e-mail</td>
+                <td>:</td>
+                <td>smanegeriduakampar@gmail.com</td>
+              </tr>
+              <tr>
+                <td class="lbl">NPSN</td>
+                <td>:</td>
+                <td>10400348</td>
+                <td class="gap"></td>
+                <td class="lbl">NSS</td>
+                <td>:</td>
+                <td>301 140 660 002</td>
+              </tr>
+            </table>
+          </div>
+
+          <div class="kop-logo-box">
+            <img src="logo-sekolah.png" alt="Logo SMA Negeri 2 Kampar"
+                 onerror="this.outerHTML='<div class=\'kop-logo-fallback\'>logo-sekolah.png</div>'">
+          </div>
+        </div>
+
+        <div id="isi-surat"></div>
+      </div>
+    </section>
+  </main>
+
+  <style id="dynamic-page-style">
+    @page { size: 215mm 330mm; margin: 15mm 18mm 20mm 22mm; }
+  </style>
+
+  <script>
+    const PIN_PETUGAS = "2026";
+    const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxQmuOUqHE5VP2W5wx6a3Eh3N0XivrQww7QTDPdZxCWLZs0IJklvH2M_Naq3aA1mfP3oQ/exec";
+
+    // Data Simulasi Bawaan (Otomatis terganti saat sinkron dengan Google Sheets)
+    let masterGTK = [
+      { nama: "Ahmad Fauzi, S.Pd.", nip: "19860412 201001 1 009", pangkat: "Penata Tk. I / III.d", jabatan: "Guru Mata Pelajaran" },
+      { nama: "Siti Rahmawati, S.Pd., M.Si.", nip: "19820817 200801 2 014", pangkat: "Pembina / IV.a", jabatan: "Wakil Kepala Bidang Kurikulum" },
+      { nama: "Zulkifli, S.Sos.", nip: "19791105 200701 1 006", pangkat: "Penata / III.c", jabatan: "Kepala Tenaga Administrasi Sekolah" }
+    ];
+
+    let masterSiswa = [
+      { nama: "Muhammad Rizki Pratama", nisn: "241001 / 0084512390", ttl: "Kampar, 14 Mei 2009", kelas: "XI Fase F.1", ortu: "H. Syamsul Bahri" },
+      { nama: "Nabila Putri Azzahra", nisn: "241045 / 0091284751", ttl: "Rumbio, 22 Agustus 2009", kelas: "XI Fase F.2", ortu: "M. Yusuf" },
+      { nama: "Fajar Ramadhan", nisn: "230912 / 0079812344", ttl: "Pekanbaru, 03 September 2008", kelas: "XII Fase F.3", ortu: "Hendri Saputra" }
+    ];
+
+    let nomorUrutOtomatis = "001";
+
+    function getTahunBerjalan() {
+      const tglVal = document.getElementById("tgl-surat")?.value;
+      if (tglVal && /^\d{4}/.test(tglVal)) {
+        return tglVal.split("-")[0];
+      }
+      return String(new Date().getFullYear());
+    }
+
+    function buatInputNomor(defaultKode) {
+      return `
+        <div class="form-group">
+          <label>Nomor Surat <span style="font-weight:400; color:#64748b;">(Kode / Instansi / Tahun / Urut)</span></label>
+          <div class="nomor-builder">
+            <input type="text" id="f-kode" list="kode-klasifikasi-list" value="${defaultKode}" placeholder="Kode" title="Kode Klasifikasi" oninput="renderSurat()">
+            <span class="nomor-fixed">/SMAN.2-KPR/</span>
+            <input type="text" id="f-tahun" value="${getTahunBerjalan()}" maxlength="4" title="Tahun Berjalan" oninput="renderSurat()">
+            <span class="nomor-fixed">/</span>
+            <input type="text" id="f-urut" value="${nomorUrutOtomatis}" placeholder="Urut" title="Nomor Urut (Bisa diubah manual)" oninput="renderSurat()">
+          </div>
+          <div class="nomor-hint">Kode depan & nomor urut belakang dapat diisi/disesuaikan secara manual.</div>
+        </div>
+      `;
+    }
+
+    function getNomorLengkap() {
+      const kode = (document.getElementById("f-kode")?.value || "").trim();
+      const tahun = (document.getElementById("f-tahun")?.value || getTahunBerjalan()).trim();
+      const urut = (document.getElementById("f-urut")?.value || "").trim();
+      return `${kode}/SMAN.2-KPR/${tahun}/${urut}`;
+    }
+
+    function cekPin() {
+      const val = document.getElementById("pin-input").value;
+      if (val === PIN_PETUGAS) {
+        document.getElementById("pin-overlay").style.display = "none";
+        muatMasterData();
+      } else {
+        alert("PIN salah! Silakan hubungi koordinator Tata Usaha.");
+      }
+    }
+
+    function perbaruiNomorAktif() {
+      const inputUrut = document.getElementById("f-urut");
+      if (inputUrut) {
+        inputUrut.value = nomorUrutOtomatis;
+        renderSurat();
+      }
+    }
+
+    function sinkronTahunTanggal() {
+      const inputTahun = document.getElementById("f-tahun");
+      if (inputTahun) {
+        inputTahun.value = getTahunBerjalan();
+      }
+      renderSurat();
+    }
+
+    // Muat Data Master dari Cache Lokal atau Google Sheets
+    async function muatMasterData() {
+      const statusEl = document.getElementById("status-sync");
+
+      const cached = localStorage.getItem("sman2_master_surat");
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed.gtk?.length) masterGTK = parsed.gtk;
+        if (parsed.siswa?.length) masterSiswa = parsed.siswa;
+        if (parsed.nextSeq) nomorUrutOtomatis = parsed.nextSeq;
+        isiDropdownMaster();
+        perbaruiNomorAktif();
+        statusEl.textContent = `Cache: ${masterGTK.length} GTK, ${masterSiswa.length} Siswa`;
+      }
+
+      if (!GAS_WEBAPP_URL) return;
+
+      statusEl.textContent = "Menyinkronkan...";
+      try {
+        const res = await fetch(GAS_WEBAPP_URL);
+        const json = await res.json();
+        if (json.status === "success") {
+          if (json.gtk?.length) masterGTK = json.gtk;
+          if (json.siswa?.length) masterSiswa = json.siswa;
+          if (json.nextSeq) nomorUrutOtomatis = json.nextSeq;
+          localStorage.setItem("sman2_master_surat", JSON.stringify(json));
+          isiDropdownMaster();
+          perbaruiNomorAktif();
+          statusEl.textContent = `Cloud OK: ${masterGTK.length} GTK, ${masterSiswa.length} Siswa`;
+        }
+      } catch (e) {
+        statusEl.textContent = `Offline (${masterGTK.length} GTK, ${masterSiswa.length} Siswa)`;
+      }
+    }
+
+    document.getElementById("tgl-surat").valueAsDate = new Date();
+
+    function formatTanggalIndo(dateStr) {
+      if (!dateStr) return "....................";
+      const bulan = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+      const d = new Date(dateStr);
+      return `${d.getDate()} ${bulan[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
+    function ubahKertas() {
+      const tipe = document.getElementById("ukuran-kertas").value;
+      const root = document.documentElement;
+      const pageStyle = document.getElementById("dynamic-page-style");
+      if (tipe === "F4") {
+        root.style.setProperty("--paper-w", "215mm");
+        root.style.setProperty("--paper-h", "330mm");
+        pageStyle.innerHTML = `@page { size: 215mm 330mm; margin: 15mm 18mm 20mm 22mm; }`;
+      } else {
+        root.style.setProperty("--paper-w", "210mm");
+        root.style.setProperty("--paper-h", "297mm");
+        pageStyle.innerHTML = `@page { size: 210mm 297mm; margin: 15mm 18mm 20mm 22mm; }`;
+      }
+    }
+
+    // Definisi 4 Template Utama
+    const templates = {
+      tugas: {
+        fields: () => `
+          <div class="autofill-box">
+            <div class="form-group" style="margin-bottom:6px;">
+              <label>Cari & Pilih Data GTK (Auto-Fill)</label>
+              <input type="text" id="cari-gtk" placeholder="Ketik nama / NIP untuk memfilter..." oninput="filterDropdownGTK()" style="margin-bottom:6px;">
+              <select id="select-gtk" onchange="pilihGTK()">
+                <option value="">-- Pilih Guru / Pegawai --</option>
+              </select>
+            </div>
+          </div>
+          ${buatInputNomor("800")}
+          <div class="form-group"><label>Dasar Penugasan</label><textarea id="f-dasar" oninput="renderSurat()">Undangan Dinas Pendidikan Provinsi Riau Nomor 421/Disdik/${getTahunBerjalan()} tanggal 14 Desember ${getTahunBerjalan()} tentang Rapat Koordinasi Kurikulum.</textarea></div>
+          <div class="form-group"><label>Nama Pegawai / Guru</label><input id="f-nama" value="Ahmad Fauzi, S.Pd." oninput="renderSurat()"></div>
+          <div class="grid-2">
+            <div class="form-group"><label>NIP</label><input id="f-nip" value="19860412 201001 1 009" oninput="renderSurat()"></div>
+            <div class="form-group"><label>Pangkat / Golongan</label><input id="f-pangkat" value="Penata Tk. I / III.d" oninput="renderSurat()"></div>
+          </div>
+          <div class="form-group"><label>Jabatan</label><input id="f-jabatan" value="Guru Mata Pelajaran" oninput="renderSurat()"></div>
+          <div class="form-group"><label>Untuk / Maksud Tugas</label><textarea id="f-untuk" oninput="renderSurat()">Mengikuti kegiatan Rapat Koordinasi Penyusunan Perangkat Pembelajaran Semester Genap Tahun Pelajaran 2026/2027.</textarea></div>
+          <div class="grid-2">
+            <div class="form-group"><label>Hari / Tanggal Pelaksanaan</label><input id="f-waktu" value="Kamis, 17 Desember 2026" oninput="renderSurat()"></div>
+            <div class="form-group"><label>Tempat Pelaksanaan</label><input id="f-tempat" value="Aula Dinas Pendidikan Prov. Riau, Pekanbaru" oninput="renderSurat()"></div>
+          </div>
+        `,
+        render: (d) => `
+          <div class="judul-surat">
+            <div class="nama-surat">SURAT TUGAS</div>
+            <div class="nomor-surat">Nomor : ${d.nomor}</div>
+          </div>
+          <table class="tabel-data">
+            <tr><td style="width:90px;">Dasar</td><td style="width:15px;">:</td><td class="justify">${d.dasar}</td></tr>
+          </table>
+          <p style="text-align:center; font-weight:bold; margin:14px 0;">MEMERINTAHKAN :</p>
+          <table class="tabel-data">
+            <tr><td style="width:90px;">Kepada</td><td style="width:15px;">:</td><td style="width:150px;">Nama</td><td style="width:15px;">:</td><td><b>${d.nama}</b></td></tr>
+            <tr><td></td><td></td><td>NIP</td><td>:</td><td>${d.nip}</td></tr>
+            <tr><td></td><td></td><td>Pangkat / Golongan</td><td>:</td><td>${d.pangkat}</td></tr>
+            <tr><td></td><td></td><td>Jabatan</td><td>:</td><td>${d.jabatan}</td></tr>
+          </table>
+          <table class="tabel-data" style="margin-top:10px;">
+            <tr><td style="width:90px;">Untuk</td><td style="width:15px;">:</td><td class="justify">${d.untuk}</td></tr>
+            <tr><td>Hari / Tanggal</td><td>:</td><td>${d.waktu}</td></tr>
+            <tr><td>Tempat</td><td>:</td><td>${d.tempat}</td></tr>
+          </table>
+          <p class="justify" style="margin-top:14px;">Demikian Surat Tugas ini diberikan untuk dilaksanakan dengan penuh tanggung jawab dan melaporkan hasilnya kepada Kepala Sekolah setelah selesai melaksanakan tugas.</p>
+          ${blokTTD("Dikeluarkan di", d)}
+        `
+      },
+
+      keterangan_siswa: {
+        fields: () => `
+          <div class="autofill-box">
+            <div class="form-group" style="margin-bottom:6px;">
+              <label>Cari & Pilih Data Siswa (Auto-Fill)</label>
+              <input type="text" id="cari-siswa" placeholder="Ketik nama / NISN / kelas..." oninput="filterDropdownSiswa()" style="margin-bottom:6px;">
+              <select id="select-siswa" onchange="pilihSiswa()">
+                <option value="">-- Pilih Peserta Didik --</option>
+              </select>
+            </div>
+          </div>
+          ${buatInputNomor("421.3")}
+          <div class="form-group"><label>Tahun Pelajaran</label><input id="f-tapel" value="2026/2027" oninput="renderSurat()"></div>
+          <div class="form-group"><label>Nama Lengkap Siswa</label><input id="f-nama-siswa" value="Muhammad Rizki Pratama" oninput="renderSurat()"></div>
+          <div class="grid-2">
+            <div class="form-group"><label>NIS / NISN</label><input id="f-nisn" value="241001 / 0084512390" oninput="renderSurat()"></div>
+            <div class="form-group"><label>Kelas</label><input id="f-kelas" value="XI Fase F.1" oninput="renderSurat()"></div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group"><label>Tempat, Tanggal Lahir</label><input id="f-ttl" value="Kampar, 14 Mei 2009" oninput="renderSurat()"></div>
+            <div class="form-group"><label>Nama Orang Tua / Wali</label><input id="f-ortu" value="H. Syamsul Bahri" oninput="renderSurat()"></div>
+          </div>
+          <div class="form-group">
+            <label>Status / Isi Keterangan</label>
+            <textarea id="f-ket-isi" oninput="renderSurat()">Adalah benar nama tersebut di atas merupakan Peserta Didik aktif pada SMA Negeri 2 Kampar Tahun Pelajaran 2026/2027 dan selama mengikuti pendidikan berkelakuan baik serta tidak pernah terlibat penyalahgunaan narkotika maupun pelanggaran tata tertib sekolah.</textarea>
+          </div>
+          <div class="form-group"><label>Keperluan Surat</label><input id="f-keperluan" value="Persyaratan Pengurusan Beasiswa / Program Indonesia Pintar (PIP)" oninput="renderSurat()"></div>
+        `,
+        render: (d) => `
+          <div class="judul-surat">
+            <div class="nama-surat">SURAT KETERANGAN</div>
+            <div class="nomor-surat">Nomor : ${d.nomor}</div>
+          </div>
+          <p class="justify">Yang bertanda tangan di bawah ini Kepala SMA Negeri 2 Kampar Kecamatan Kampar Kabupaten Kampar Provinsi Riau, menerangkan bahwa :</p>
+          <table class="tabel-data" style="margin-left:25px; width:calc(100% - 25px);">
+            <tr><td style="width:175px;">Nama Lengkap</td><td style="width:15px;">:</td><td><b>${d.namaSiswa}</b></td></tr>
+            <tr><td>NIS / NISN</td><td>:</td><td>${d.nisn}</td></tr>
+            <tr><td>Tempat, Tanggal Lahir</td><td>:</td><td>${d.ttl}</td></tr>
+            <tr><td>Kelas</td><td>:</td><td>${d.kelas}</td></tr>
+            <tr><td>Tahun Pelajaran</td><td>:</td><td>${d.tapel}</td></tr>
+            <tr><td>Nama Orang Tua / Wali</td><td>:</td><td>${d.ortu}</td></tr>
+          </table>
+          <p class="justify" style="margin-top:12px;">${d.ketIsi}</p>
+          <p class="justify">Surat keterangan ini diberikan kepada yang bersangkutan untuk keperluan: <b>${d.keperluan}</b>.</p>
+          <p class="justify">Demikian surat keterangan ini dibuat dengan sebenarnya agar dapat dipergunakan sebagaimana mestinya.</p>
+          ${blokTTD("Dikeluarkan di", d)}
+        `
+      },
+
+      undangan: {
+        fields: () => `
+          ${buatInputNomor("005")}
+          <div class="grid-2">
+            <div class="form-group"><label>Lampiran</label><input id="f-lampiran" value="-" oninput="renderSurat()"></div>
+            <div class="form-group"><label>Perihal</label><input id="f-hal" value="Undangan Rapat Dewan Guru" oninput="renderSurat()"></div>
+          </div>
+          <div class="form-group"><label>Kepada Yth.</label><input id="f-kepada" value="Bapak/Ibu Majelis Guru dan Staf Tata Usaha SMA Negeri 2 Kampar" oninput="renderSurat()"></div>
+          <div class="form-group"><label>Paragraf Pembuka</label><textarea id="f-pembuka" oninput="renderSurat()">Dengan hormat, sehubungan dengan berakhirnya pelaksanaan Penilaian Sumatif Akhir Semester Ganjil Tahun Pelajaran 2026/2027, kami mengundang Bapak/Ibu untuk hadir pada:</textarea></div>
+          <div class="grid-2">
+            <div class="form-group"><label>Hari / Tanggal</label><input id="f-hari" value="Sabtu, 19 Desember 2026" oninput="renderSurat()"></div>
+            <div class="form-group"><label>Pukul</label><input id="f-pukul" value="09.00 WIB s.d. Selesai" oninput="renderSurat()"></div>
+          </div>
+          <div class="form-group"><label>Tempat</label><input id="f-tempat" value="Ruang Majelis Guru SMA Negeri 2 Kampar" oninput="renderSurat()"></div>
+          <div class="form-group"><label>Agenda / Acara</label><input id="f-acara" value="Rapat Pleno Evaluasi Nilai Rapor Semester Ganjil" oninput="renderSurat()"></div>
+        `,
+        render: (d) => `
+          <table class="tabel-data" style="margin-bottom:14px;">
+            <tr><td style="width:85px;">Nomor</td><td style="width:15px;">:</td><td>${d.nomor}</td><td style="text-align:right;">Kampar, ${d.tglIndo}</td></tr>
+            <tr><td>Lampiran</td><td>:</td><td>${d.lampiran}</td><td></td></tr>
+            <tr><td>Hal</td><td>:</td><td><b>${d.hal}</b></td><td></td></tr>
+          </table>
+          <p>Kepada Yth.<br><b>${d.kepada}</b><br>di -<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Tempat</p>
+          <p class="justify" style="text-indent:35px;">${d.pembuka}</p>
+          <table class="tabel-data" style="margin-left:35px; width:calc(100% - 35px);">
+            <tr><td style="width:120px;">Hari / Tanggal</td><td style="width:15px;">:</td><td>${d.hari}</td></tr>
+            <tr><td>Pukul</td><td>:</td><td>${d.pukul}</td></tr>
+            <tr><td>Tempat</td><td>:</td><td>${d.tempat}</td></tr>
+            <tr><td>Acara</td><td>:</td><td><b>${d.acara}</b></td></tr>
+          </table>
+          <p class="justify" style="text-indent:35px;">Demikian undangan ini kami sampaikan. Mengingat pentingnya acara tersebut, kehadiran Bapak/Ibu tepat pada waktunya sangat kami harapkan. Atas perhatiannya diucapkan terima kasih.</p>
+          ${blokTTD(null, d)}
+        `
+      },
+
+      sk: {
+        fields: () => `
+          ${buatInputNomor("421.3")}
+          <div class="form-group"><label>Tentang (Judul SK)</label><textarea id="f-tentang" oninput="renderSurat()">PENETAPAN PANITIA PELAKSANA SISTEM PENERIMAAN MURID BARU (SPMB) SMA NEGERI 2 KAMPAR TAHUN PELAJARAN 2026/2027</textarea></div>
+          <div class="form-group"><label>Konsiderans Menimbang</label><textarea id="f-menimbang" oninput="renderSurat()">bahwa dalam rangka kelancaran dan ketertiban pelaksanaan Sistem Penerimaan Murid Baru (SPMB) di SMA Negeri 2 Kampar, dipandang perlu membentuk dan menetapkan Panitia Pelaksana melalui Surat Keputusan Kepala Sekolah.</textarea></div>
+          <div class="form-group"><label>Konsiderans Mengingat (Pisahkan baris baru)</label><textarea id="f-mengingat" oninput="renderSurat()">1. Undang-Undang Nomor 20 Tahun 2003 tentang Sistem Pendidikan Nasional;\n2. Peraturan Menteri Pendidikan Dasar dan Menengah tentang Penerimaan Murid Baru;\n3. Hasil Rapat Dewan Guru SMA Negeri 2 Kampar tanggal 15 Desember 2026.</textarea></div>
+          <div class="form-group"><label>Diktum KESATU</label><textarea id="f-kesatu" oninput="renderSurat()">Menetapkan Susunan Panitia Pelaksana SPMB SMA Negeri 2 Kampar Tahun Pelajaran 2026/2027 sebagaimana tercantum dalam lampiran keputusan ini.</textarea></div>
+        `,
+        render: (d) => `
+          <div class="judul-surat" style="margin-bottom:10px;">
+            <div style="font-weight:bold;">KEPUTUSAN KEPALA SMA NEGERI 2 KAMPAR</div>
+            <div class="nomor-surat">Nomor : ${d.nomor}</div>
+            <div style="margin:8px 0; font-weight:bold;">TENTANG</div>
+            <div style="font-weight:bold;">${d.tentang}</div>
+            <div style="margin-top:8px; font-weight:bold;">KEPALA SMA NEGERI 2 KAMPAR</div>
+          </div>
+          <table class="tabel-data">
+            <tr><td style="width:105px;">Menimbang</td><td style="width:15px;">:</td><td class="justify">${d.menimbang}</td></tr>
+            <tr><td>Mengingat</td><td>:</td><td class="justify" style="white-space:pre-line;">${d.mengingat}</td></tr>
+          </table>
+          <p style="text-align:center; font-weight:bold; margin:10px 0;">MEMUTUSKAN :</p>
+          <table class="tabel-data">
+            <tr><td style="width:105px;">Menetapkan</td><td style="width:15px;">:</td><td></td></tr>
+            <tr><td>KESATU</td><td>:</td><td class="justify">${d.kesatu}</td></tr>
+            <tr><td>KEDUA</td><td>:</td><td class="justify">Segala biaya yang timbul akibat dikeluarkannya keputusan ini dibebankan pada anggaran sekolah yang sesuai.</td></tr>
+            <tr><td>KETIGA</td><td>:</td><td class="justify">Keputusan ini mulai berlaku sejak tanggal ditetapkan dengan ketentuan apabila terdapat kekeliruan akan diperbaiki sebagaimana mestinya.</td></tr>
+          </table>
+          ${blokTTD("Ditetapkan di", d)}
+        `
+      }
+    };
+
+    // Fungsi Pengisi & Filter Dropdown Master GTK & Siswa
+    function isiDropdownMaster() {
+      filterDropdownGTK();
+      filterDropdownSiswa();
+    }
+
+    function filterDropdownGTK() {
+      const sel = document.getElementById("select-gtk");
+      if (!sel) return;
+      const q = (document.getElementById("cari-gtk")?.value || "").toLowerCase();
+      sel.innerHTML = `<option value="">-- Pilih Guru / Pegawai (${masterGTK.length} data) --</option>`;
+      masterGTK.forEach((g, idx) => {
+        if (g.nama.toLowerCase().includes(q) || g.nip.toLowerCase().includes(q)) {
+          const opt = document.createElement("option");
+          opt.value = idx;
+          opt.textContent = `${g.nama} (${g.jabatan})`;
+          sel.appendChild(opt);
+        }
+      });
+    }
+
+    function pilihGTK() {
+      const idx = document.getElementById("select-gtk").value;
+      if (idx === "") return;
+      const g = masterGTK[idx];
+      document.getElementById("f-nama").value = g.nama;
+      document.getElementById("f-nip").value = g.nip;
+      document.getElementById("f-pangkat").value = g.pangkat;
+      document.getElementById("f-jabatan").value = g.jabatan;
+      renderSurat();
+    }
+
+    function filterDropdownSiswa() {
+      const sel = document.getElementById("select-siswa");
+      if (!sel) return;
+      const q = (document.getElementById("cari-siswa")?.value || "").toLowerCase();
+      sel.innerHTML = `<option value="">-- Pilih Peserta Didik (${masterSiswa.length} data) --</option>`;
+      masterSiswa.forEach((s, idx) => {
+        if (
+          s.nama.toLowerCase().includes(q) ||
+          s.nisn.toLowerCase().includes(q) ||
+          s.kelas.toLowerCase().includes(q)
+        ) {
+          const opt = document.createElement("option");
+          opt.value = idx;
+          opt.textContent = `${s.nama} — ${s.kelas}`;
+          sel.appendChild(opt);
+        }
+      });
+    }
+
+    function pilihSiswa() {
+      const idx = document.getElementById("select-siswa").value;
+      if (idx === "") return;
+      const s = masterSiswa[idx];
+      document.getElementById("f-nama-siswa").value = s.nama;
+      document.getElementById("f-nisn").value = s.nisn;
+      document.getElementById("f-ttl").value = s.ttl;
+      document.getElementById("f-kelas").value = s.kelas;
+      document.getElementById("f-ortu").value = s.ortu;
+      renderSurat();
+    }
+
+    function blokTTD(labelTempat, d) {
+      const modeTTD = document.getElementById("mode-ttd").value;
+      const areaTTD = modeTTD === "qr"
+        ? `<div class="qr-badge">
+             <div class="qr-wrapper">
+               <div id="qrcode-target"></div>
+               <img src="logo-sekolah.png" class="qr-center-logo" alt="Logo" onerror="this.style.display='none'">
+             </div>
+             <div>
+               <div style="font-weight:700; color:#0f172a; margin-bottom:2px;">DOKUMEN SAH ELEKTRONIK</div>
+               <div>Ditandatangani oleh Kepala SMA Negeri 2 Kampar</div>
+               <div style="margin-top:2px;"><b>No: ${d.nomor}</b></div>
+             </div>
+           </div>`
+        : ``;
+
+      const barisTempat = labelTempat
+        ? `${labelTempat} : Kampar<br>Pada Tanggal &nbsp;: ${d.tglIndo}<br>`
+        : ``;
+
+      return `
+        <div class="ttd-container">
+          <div class="ttd-box">
+            ${barisTempat}
+            Kepala Sekolah,
+            <div class="ttd-space ${modeTTD === "qr" ? "qr-mode" : ""}">${areaTTD}</div>
+            <b>${d.kepsek}</b><br>
+            NIP. ${d.nipKepsek}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderQRCode(d) {
+      const target = document.getElementById("qrcode-target");
+      if (!target) return;
+      target.innerHTML = "";
+
+      // Payload ringkas agar modul QR berukuran besar dan mudah terbaca kamera HP
+      const payload = `SMAN 2 KAMPAR\nSAH ELEKTRONIK\nNo: ${d.nomor}\nTgl: ${d.tglIndo}\nTTD: ${d.kepsek}`;
+
+      if (typeof QRCode !== "undefined") {
+        // Render internal 256x256 px (HD) lalu diskalakan tajam ke 76x76 px via CSS
+        new QRCode(target, {
+          text: payload,
+          width: 256,
+          height: 256,
+          colorDark: "#000000",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.H
+        });
+      } else {
+        target.innerHTML = `<div style="width:76px; height:76px; border:1px solid #000; display:flex; align-items:center; justify-content:center; font-size:7pt; font-weight:bold; text-align:center;">QR<br>VALID</div>`;
+      }
+    }
+
+    function gantiTemplate() {
+      const jenis = document.getElementById("jenis-surat").value;
+      document.getElementById("dynamic-fields").innerHTML = templates[jenis].fields();
+      isiDropdownMaster();
+      renderSurat();
+    }
+
+    function renderSurat() {
+      const jenis = document.getElementById("jenis-surat").value;
+      const data = {
+        tglIndo: formatTanggalIndo(document.getElementById("tgl-surat").value),
+        kepsek: document.getElementById("nama-kepsek").value,
+        nipKepsek: document.getElementById("nip-kepsek").value,
+        nomor: getNomorLengkap(),
+        dasar: document.getElementById("f-dasar")?.value || "",
+        nama: document.getElementById("f-nama")?.value || "",
+        nip: document.getElementById("f-nip")?.value || "",
+        pangkat: document.getElementById("f-pangkat")?.value || "",
+        jabatan: document.getElementById("f-jabatan")?.value || "",
+        untuk: document.getElementById("f-untuk")?.value || "",
+        waktu: document.getElementById("f-waktu")?.value || "",
+        tempat: document.getElementById("f-tempat")?.value || "",
+        tapel: document.getElementById("f-tapel")?.value || "",
+        namaSiswa: document.getElementById("f-nama-siswa")?.value || "",
+        nisn: document.getElementById("f-nisn")?.value || "",
+        ttl: document.getElementById("f-ttl")?.value || "",
+        kelas: document.getElementById("f-kelas")?.value || "",
+        ortu: document.getElementById("f-ortu")?.value || "",
+        ketIsi: document.getElementById("f-ket-isi")?.value || "",
+        keperluan: document.getElementById("f-keperluan")?.value || "",
+        lampiran: document.getElementById("f-lampiran")?.value || "",
+        hal: document.getElementById("f-hal")?.value || "",
+        kepada: document.getElementById("f-kepada")?.value || "",
+        pembuka: document.getElementById("f-pembuka")?.value || "",
+        hari: document.getElementById("f-hari")?.value || "",
+        pukul: document.getElementById("f-pukul")?.value || "",
+        acara: document.getElementById("f-acara")?.value || "",
+        tentang: document.getElementById("f-tentang")?.value || "",
+        menimbang: document.getElementById("f-menimbang")?.value || "",
+        mengingat: document.getElementById("f-mengingat")?.value || "",
+        kesatu: document.getElementById("f-kesatu")?.value || ""
+      };
+      document.getElementById("isi-surat").innerHTML = templates[jenis].render(data);
+      if (document.getElementById("mode-ttd").value === "qr") {
+        renderQRCode(data);
+      }
+    }
+
+    function cetakPDF() {
+      window.print();
+    }
+
+    async function simpanKeAgenda() {
+      if (!GAS_WEBAPP_URL) {
+        alert("URL Google Apps Script belum diisi. Data siap dicetak sebagai PDF secara lokal.");
+        return;
+      }
+      const status = document.getElementById("status-sync");
+      status.textContent = "Menyimpan ke Agenda...";
+      try {
+        await fetch(GAS_WEBAPP_URL, {
+          method: "POST",
+          mode: "no-cors",
+          body: JSON.stringify({
+            tanggal: document.getElementById("tgl-surat").value,
+            jenis: document.getElementById("jenis-surat").value.toUpperCase(),
+            nomor: getNomorLengkap(),
+            perihal:
+              document.getElementById("f-hal")?.value ||
+              document.getElementById("f-keperluan")?.value ||
+              document.getElementById("f-untuk")?.value ||
+              document.getElementById("f-tentang")?.value,
+            sumber: "Generator Web"
+          })
+        });
+        status.textContent = "Tersimpan di Google Sheets";
+        alert("Nomor & riwayat surat berhasil dicatat ke Buku Agenda Digital!");
+        setTimeout(muatMasterData, 1200);
+      } catch (err) {
+        status.textContent = "Gagal Sinkron";
+        alert("Terjadi kendala koneksi saat menyimpan ke cloud.");
+      }
+    }
+
+    // Kontrol Modal Pencatatan Surat Manual
+    function bukaModalManual() {
+      document.getElementById("m-tanggal").valueAsDate = new Date();
+      document.getElementById("m-kode").value = document.getElementById("f-kode")?.value || "421.3";
+      document.getElementById("m-tahun").value = String(new Date().getFullYear());
+      document.getElementById("m-urut").value = nomorUrutOtomatis;
+      document.getElementById("m-perihal").value = "";
+      document.getElementById("manual-modal").style.display = "flex";
+    }
+
+    function tutupModalManual() {
+      document.getElementById("manual-modal").style.display = "none";
+    }
+
+    async function simpanManualKeAgenda() {
+      const kode = document.getElementById("m-kode").value.trim();
+      const tahun = document.getElementById("m-tahun").value.trim();
+      const urut = document.getElementById("m-urut").value.trim();
+      const perihal = document.getElementById("m-perihal").value.trim();
+
+      if (!kode || !tahun || !urut || !perihal) {
+        alert("Lengkapi Kode Klasifikasi, Tahun, Nomor Urut, dan Perihal surat manual terlebih dahulu.");
+        return;
+      }
+
+      const nomorManual = `${kode}/SMAN.2-KPR/${tahun}/${urut}`;
+      const status = document.getElementById("status-sync");
+      status.textContent = "Mencatat surat manual...";
+
+      try {
+        await fetch(GAS_WEBAPP_URL, {
+          method: "POST",
+          mode: "no-cors",
+          body: JSON.stringify({
+            tanggal: document.getElementById("m-tanggal").value,
+            jenis: document.getElementById("m-jenis").value.trim().toUpperCase(),
+            nomor: nomorManual,
+            perihal: perihal,
+            sumber: "Input Manual"
+          })
+        });
+        tutupModalManual();
+        status.textContent = "Surat manual tercatat";
+        alert(`Surat manual nomor ${nomorManual} berhasil direkap ke Google Sheets!`);
+        setTimeout(muatMasterData, 1200);
+      } catch (err) {
+        status.textContent = "Gagal mencatat manual";
+        alert("Terjadi kendala koneksi saat mencatat surat manual ke cloud.");
+      }
+    }
+
+    // Inisialisasi awal
+    gantiTemplate();
+  </script>
+</body>
+</html>
