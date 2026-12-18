@@ -61,11 +61,18 @@
       letter-spacing: 6px;
       border: 2px solid var(--border);
       border-radius: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 8px;
     }
     .pin-card input:focus {
       outline: none;
       border-color: var(--primary);
+    }
+    .pin-feedback {
+      font-size: 0.8rem;
+      min-height: 18px;
+      margin-bottom: 10px;
+      line-height: 1.35;
+      color: #475569;
     }
 
     /* Modal Catat Surat Manual */
@@ -318,16 +325,20 @@
       cursor: pointer;
       transition: 0.15s;
     }
+    button.action-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
     .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
     .btn-success { background: #0f766e; color: #fff; }
-    .btn-success:hover { background: #115e59; }
+    .btn-success:hover:not(:disabled) { background: #115e59; }
     .btn-outline {
       background: var(--primary-soft);
       color: var(--primary-dark);
       border: 1px solid var(--primary-border) !important;
     }
-    .btn-outline:hover { background: #d1fae5; }
+    .btn-outline:hover:not(:disabled) { background: #d1fae5; }
 
     /* Area Pratinjau Kertas (Mendukung 1 atau 2 Lembar) */
     .preview-wrapper {
@@ -741,13 +752,14 @@
     <option value="900">900 - Keuangan</option>
   </datalist>
 
-  <!-- PIN Proteksi Staf TU -->
+  <!-- PIN Proteksi Staf TU (Diverifikasi langsung ke Google Sheets) -->
   <div id="pin-overlay">
     <div class="pin-card">
       <h2>Bank Template Surat</h2>
-      <p>Tata Usaha SMA Negeri 2 Kampar<br>Masukkan PIN Petugas (Default: <b>2026</b>)</p>
-      <input type="password" id="pin-input" maxlength="6" placeholder="••••" onkeyup="if(event.key==='Enter') cekPin()" />
-      <button class="action-btn btn-primary" style="width:100%" onclick="cekPin()">Buka Sistem</button>
+      <p>Tata Usaha SMA Negeri 2 Kampar<br>Masukkan PIN Petugas</p>
+      <input type="password" id="pin-input" maxlength="12" placeholder="••••••" autocomplete="off" onkeyup="if(event.key==='Enter') cekPin()" />
+      <div id="pin-feedback" class="pin-feedback"></div>
+      <button class="action-btn btn-primary" id="btn-login" style="width:100%" onclick="cekPin()">Buka Sistem</button>
     </div>
   </div>
 
@@ -952,8 +964,11 @@
   </style>
 
   <script>
-    const PIN_PETUGAS = "2026";
     const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxQmuOUqHE5VP2W5wx6a3Eh3N0XivrQww7QTDPdZxCWLZs0IJklvH2M_Naq3aA1mfP3oQ/exec";
+
+    // PIN disimpan hanya di Google Sheets (sheet Pengaturan) & sesi memori saat login
+    let activePin = "";
+    let isVerifyingPin = false;
 
     // Data Simulasi Bawaan (Otomatis terganti saat sinkron dengan Google Sheets)
     let masterGTK = [
@@ -1087,13 +1102,103 @@
       `;
     }
 
-    function cekPin() {
-      const val = document.getElementById("pin-input").value;
-      if (val === PIN_PETUGAS) {
-        document.getElementById("pin-overlay").style.display = "none";
-        muatMasterData();
-      } else {
-        alert("PIN salah! Silakan hubungi koordinator Tata Usaha.");
+    function setPinFeedback(msg, isError = false) {
+      const el = document.getElementById("pin-feedback");
+      if (!el) return;
+      el.textContent = msg || "";
+      el.style.color = isError ? "#b91c1c" : "#0b6e31";
+    }
+
+    function tampilkanOverlayLogin(pesanError = "") {
+      activePin = "";
+      isVerifyingPin = false;
+      const modal = document.getElementById("manual-modal");
+      if (modal) modal.style.display = "none";
+      const overlay = document.getElementById("pin-overlay");
+      const input = document.getElementById("pin-input");
+      const btn = document.getElementById("btn-login");
+      if (overlay) overlay.style.display = "flex";
+      if (input) {
+        input.value = "";
+        input.disabled = false;
+      }
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Buka Sistem";
+      }
+      setPinFeedback(pesanError, Boolean(pesanError));
+    }
+
+    function applyMasterData(json) {
+      if (json.gtk?.length) masterGTK = json.gtk;
+      if (json.siswa?.length) masterSiswa = json.siswa;
+      if (json.nextSeq) nomorUrutOtomatis = json.nextSeq;
+      localStorage.setItem("sman2_master_surat", JSON.stringify({
+        nextSeq: json.nextSeq,
+        gtk: json.gtk || [],
+        siswa: json.siswa || []
+      }));
+      isiDropdownMaster();
+      perbaruiNomorAktif();
+    }
+
+    async function cekPin() {
+      if (isVerifyingPin) return;
+      const input = document.getElementById("pin-input");
+      const btn = document.getElementById("btn-login");
+      const val = (input.value || "").trim();
+
+      if (!val) {
+        setPinFeedback("Masukkan PIN terlebih dahulu.", true);
+        input.focus();
+        return;
+      }
+
+      if (!GAS_WEBAPP_URL) {
+        setPinFeedback("URL database Google Sheets belum dikonfigurasi.", true);
+        return;
+      }
+
+      isVerifyingPin = true;
+      btn.disabled = true;
+      input.disabled = true;
+      btn.textContent = "Memverifikasi...";
+      setPinFeedback("Memeriksa akses ke database Google Sheets...", false);
+
+      try {
+        const res = await fetch(GAS_WEBAPP_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          redirect: "follow",
+          body: JSON.stringify({ action: "login", pin: val })
+        });
+        const json = await res.json();
+
+        if (json.status === "success" && json.authenticated === true) {
+          activePin = val;
+          applyMasterData(json);
+          document.getElementById("status-sync").textContent = `Cloud OK: ${masterGTK.length} GTK, ${masterSiswa.length} Siswa`;
+          document.getElementById("pin-overlay").style.display = "none";
+          input.value = "";
+          setPinFeedback("");
+        } else if (json.status === "unauthorized" || json.authenticated === false) {
+          setPinFeedback(json.message || "PIN salah! Silakan hubungi koordinator Tata Usaha.", true);
+          input.value = "";
+        } else if (json.status === "success" && typeof json.authenticated === "undefined") {
+          setPinFeedback("Skrip Google Apps Script belum diperbarui. Silakan deploy versi baru terlebih dahulu.", true);
+        } else {
+          setPinFeedback(json.message || "Gagal memverifikasi PIN di server.", true);
+        }
+      } catch (err) {
+        setPinFeedback("Tidak dapat terhubung ke database Google Sheets. Periksa koneksi internet Anda.", true);
+      } finally {
+        isVerifyingPin = false;
+        btn.disabled = false;
+        input.disabled = false;
+        btn.textContent = "Buka Sistem";
+        if (document.getElementById("pin-overlay").style.display !== "none") {
+          input.focus();
+        }
       }
     }
 
@@ -1119,29 +1224,39 @@
 
       const cached = localStorage.getItem("sman2_master_surat");
       if (cached) {
-        const parsed = JSON.parse(cached);
-        if (parsed.gtk?.length) masterGTK = parsed.gtk;
-        if (parsed.siswa?.length) masterSiswa = parsed.siswa;
-        if (parsed.nextSeq) nomorUrutOtomatis = parsed.nextSeq;
-        isiDropdownMaster();
-        perbaruiNomorAktif();
-        statusEl.textContent = `Cache: ${masterGTK.length} GTK, ${masterSiswa.length} Siswa`;
+        try {
+          const parsed = JSON.parse(cached);
+          if (parsed.gtk?.length) masterGTK = parsed.gtk;
+          if (parsed.siswa?.length) masterSiswa = parsed.siswa;
+          if (parsed.nextSeq) nomorUrutOtomatis = parsed.nextSeq;
+          isiDropdownMaster();
+          perbaruiNomorAktif();
+          statusEl.textContent = `Cache: ${masterGTK.length} GTK, ${masterSiswa.length} Siswa`;
+        } catch (_) {}
       }
 
       if (!GAS_WEBAPP_URL) return;
+      if (!activePin) {
+        tampilkanOverlayLogin("Sesi login berakhir. Silakan masukkan PIN kembali.");
+        return;
+      }
 
       statusEl.textContent = "Menyinkronkan...";
       try {
-        const res = await fetch(GAS_WEBAPP_URL);
+        const res = await fetch(GAS_WEBAPP_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          redirect: "follow",
+          body: JSON.stringify({ action: "sync", pin: activePin })
+        });
         const json = await res.json();
-        if (json.status === "success") {
-          if (json.gtk?.length) masterGTK = json.gtk;
-          if (json.siswa?.length) masterSiswa = json.siswa;
-          if (json.nextSeq) nomorUrutOtomatis = json.nextSeq;
-          localStorage.setItem("sman2_master_surat", JSON.stringify(json));
-          isiDropdownMaster();
-          perbaruiNomorAktif();
+        if (json.status === "success" && json.authenticated === true) {
+          applyMasterData(json);
           statusEl.textContent = `Cloud OK: ${masterGTK.length} GTK, ${masterSiswa.length} Siswa`;
+        } else if (json.status === "unauthorized") {
+          tampilkanOverlayLogin("PIN telah berubah di database. Silakan login kembali.");
+        } else {
+          statusEl.textContent = `Offline (${masterGTK.length} GTK, ${masterSiswa.length} Siswa)`;
         }
       } catch (e) {
         statusEl.textContent = `Offline (${masterGTK.length} GTK, ${masterSiswa.length} Siswa)`;
@@ -2653,13 +2768,20 @@
         alert("URL Google Apps Script belum diisi. Data siap dicetak sebagai PDF secara lokal.");
         return;
       }
+      if (!activePin) {
+        tampilkanOverlayLogin("Sesi login berakhir. Silakan masukkan PIN kembali.");
+        return;
+      }
       const status = document.getElementById("status-sync");
       status.textContent = "Menyimpan ke Agenda...";
       try {
-        await fetch(GAS_WEBAPP_URL, {
+        const res = await fetch(GAS_WEBAPP_URL, {
           method: "POST",
-          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          redirect: "follow",
           body: JSON.stringify({
+            action: "agenda",
+            pin: activePin,
             tanggal: document.getElementById("tgl-surat").value,
             jenis: document.getElementById("jenis-surat").value.replace(/_/g, " ").toUpperCase(),
             nomor: getNomorLengkap(),
@@ -2667,9 +2789,17 @@
             sumber: "Generator Web"
           })
         });
-        status.textContent = "Tersimpan di Google Sheets";
-        alert("Nomor & riwayat surat berhasil dicatat ke Buku Agenda Digital!");
-        setTimeout(muatMasterData, 1200);
+        const json = await res.json();
+        if (json.status === "success" && json.authenticated === true) {
+          status.textContent = "Tersimpan di Google Sheets";
+          alert("Nomor & riwayat surat berhasil dicatat ke Buku Agenda Digital!");
+          setTimeout(muatMasterData, 800);
+        } else if (json.status === "unauthorized") {
+          tampilkanOverlayLogin("PIN telah berubah di database. Silakan login kembali.");
+        } else {
+          status.textContent = "Gagal Sinkron";
+          alert(json.message || "Gagal menyimpan ke Google Sheets.");
+        }
       } catch (err) {
         status.textContent = "Gagal Sinkron";
         alert("Terjadi kendala koneksi saat menyimpan ke cloud.");
@@ -2691,6 +2821,10 @@
     }
 
     async function simpanManualKeAgenda() {
+      if (!activePin) {
+        tampilkanOverlayLogin("Sesi login berakhir. Silakan masukkan PIN kembali.");
+        return;
+      }
       const kode = document.getElementById("m-kode").value.trim();
       const tahun = document.getElementById("m-tahun").value.trim();
       const urut = document.getElementById("m-urut").value.trim();
@@ -2706,10 +2840,13 @@
       status.textContent = "Mencatat surat manual...";
 
       try {
-        await fetch(GAS_WEBAPP_URL, {
+        const res = await fetch(GAS_WEBAPP_URL, {
           method: "POST",
-          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          redirect: "follow",
           body: JSON.stringify({
+            action: "agenda",
+            pin: activePin,
             tanggal: document.getElementById("m-tanggal").value,
             jenis: document.getElementById("m-jenis").value.trim().toUpperCase(),
             nomor: nomorManual,
@@ -2717,10 +2854,18 @@
             sumber: "Input Manual"
           })
         });
-        tutupModalManual();
-        status.textContent = "Surat manual tercatat";
-        alert(`Surat manual nomor ${nomorManual} berhasil direkap ke Google Sheets!`);
-        setTimeout(muatMasterData, 1200);
+        const json = await res.json();
+        if (json.status === "success" && json.authenticated === true) {
+          tutupModalManual();
+          status.textContent = "Surat manual tercatat";
+          alert(`Surat manual nomor ${nomorManual} berhasil direkap ke Google Sheets!`);
+          setTimeout(muatMasterData, 800);
+        } else if (json.status === "unauthorized") {
+          tampilkanOverlayLogin("PIN telah berubah di database. Silakan login kembali.");
+        } else {
+          status.textContent = "Gagal mencatat manual";
+          alert(json.message || "Gagal mencatat surat manual ke Google Sheets.");
+        }
       } catch (err) {
         status.textContent = "Gagal mencatat manual";
         alert("Terjadi kendala koneksi saat mencatat surat manual ke cloud.");
