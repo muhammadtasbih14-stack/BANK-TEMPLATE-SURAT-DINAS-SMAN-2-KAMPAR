@@ -329,25 +329,28 @@
     }
     .btn-outline:hover { background: #d1fae5; }
 
-    /* Area Pratinjau Kertas */
+    /* Area Pratinjau Kertas (Mendukung 1 atau 2 Lembar) */
     .preview-wrapper {
       background: #cbd5d0;
       padding: 24px;
       border-radius: 10px;
       overflow-x: auto;
-      display: flex;
-      justify-content: center;
+      display: block;
     }
     .paper-sheet {
       background: #fff;
       width: var(--paper-w);
       min-height: var(--paper-h);
+      margin: 0 auto;
       padding: 15mm 18mm 20mm 22mm;
       box-shadow: 0 10px 25px rgba(0,0,0,0.18);
       font-family: 'Times New Roman', Times, serif;
       font-size: 12pt;
       line-height: 1.38;
       color: #000;
+    }
+    .paper-sheet + .paper-sheet {
+      margin-top: 24px;
     }
 
     /* Kop Surat Resmi dengan Logo Kiri & Kanan */
@@ -484,6 +487,104 @@
       background: #f8fafc;
     }
 
+    /* Layout Khusus SPPD Lembar 1 & Lembar 2 */
+    .sppd-meta-top {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 8px;
+      font-size: 10.5pt;
+      line-height: 1.28;
+    }
+    .sppd-meta-top table { border-collapse: collapse; }
+    .sppd-meta-top td { padding: 1px 4px; vertical-align: top; }
+    .sppd-title {
+      text-align: center;
+      margin: 6px 0 12px;
+    }
+    .sppd-title .main {
+      font-weight: bold;
+      font-size: 12.5pt;
+      text-decoration: underline;
+      letter-spacing: 0.3px;
+    }
+    .sppd-title .sub {
+      font-weight: bold;
+      font-size: 11.5pt;
+      margin-top: 2px;
+    }
+    table.tabel-sppd {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.5pt;
+      line-height: 1.28;
+    }
+    table.tabel-sppd td {
+      border: 1px solid #000;
+      padding: 4px 6px;
+      vertical-align: top;
+    }
+    table.tabel-sppd td.sppd-no {
+      width: 28px;
+      text-align: center;
+    }
+    table.tabel-sppd td.sppd-lbl {
+      width: 42%;
+    }
+    .sppd-ttd-1 {
+      margin-top: 16px;
+      display: flex;
+      justify-content: flex-end;
+      font-size: 10.5pt;
+      line-height: 1.3;
+      page-break-inside: avoid;
+    }
+    .sppd-ttd-1 .ttd-box { width: 300px; }
+    .sppd-ttd-1 .ttd-space { height: 56px; }
+    .sppd-ttd-1 .ttd-space.qr-mode { height: auto; min-height: 92px; padding: 6px 0; }
+
+    /* Lembar 2 (Visum Perjalanan Dinas) */
+    .sppd-lembar2-label {
+      text-align: right;
+      font-size: 10pt;
+      margin-bottom: 6px;
+      padding-right: 12px;
+    }
+    table.tabel-sppd-visum {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 9.4pt;
+      line-height: 1.28;
+    }
+    table.tabel-sppd-visum tr {
+      page-break-inside: avoid;
+    }
+    table.tabel-sppd-visum td {
+      border: 1px solid #000;
+      padding: 6px 7px;
+      vertical-align: top;
+    }
+    table.tabel-sppd-visum td.visum-no {
+      width: 28px;
+      text-align: center;
+      font-weight: bold;
+    }
+    table.tabel-sppd-visum td.visum-col {
+      width: calc(50% - 14px);
+    }
+    table.visum-inner {
+      border-collapse: collapse;
+      width: 100%;
+    }
+    table.visum-inner td {
+      border: none !important;
+      padding: 1px 2px !important;
+      vertical-align: top;
+    }
+    table.visum-inner td.vlbl { width: 88px; white-space: nowrap; }
+    table.visum-inner td.vsep { width: 10px; text-align: center; }
+    .visum-sign-blank { height: 52px; }
+    .visum-sign-qr { padding: 5px 0; }
+
     .justify { text-align: justify; }
     .pre-line { white-space: pre-line; }
 
@@ -538,7 +639,7 @@
       align-items: center;
       justify-content: center;
     }
-    #qrcode-target {
+    .qrcode-target {
       width: 86px;
       height: 86px;
       display: flex;
@@ -558,6 +659,29 @@
       border-radius: 3px;
       z-index: 5;
       pointer-events: none;
+    }
+    /* Varian Ringkas QR untuk Kolom Lembar ke-2 SPPD */
+    .qr-badge.qr-compact {
+      gap: 6px;
+      padding: 4px 6px 4px 4px;
+      font-size: 6.9pt;
+      line-height: 1.22;
+      border-radius: 5px;
+      max-width: 100%;
+    }
+    .qr-wrapper.qr-wrap-sm {
+      width: 64px;
+      height: 64px;
+    }
+    .qr-wrap-sm .qrcode-target {
+      width: 64px;
+      height: 64px;
+    }
+    .qr-center-logo.qr-logo-sm {
+      width: 16px;
+      height: 16px;
+      padding: 1px;
+      border-radius: 2px;
     }
 
     /* Blok Tembusan Kaki Surat */
@@ -591,10 +715,14 @@
       .preview-wrapper { background: #fff; padding: 0; overflow: visible; }
       .paper-sheet {
         box-shadow: none;
-        margin: 0;
+        margin: 0 !important;
         width: 100%;
         min-height: auto;
         padding: 0;
+      }
+      .paper-sheet.page-break {
+        page-break-before: always;
+        break-before: page;
       }
       table.tabel-pengantar th { background: #fff !important; }
     }
@@ -644,6 +772,7 @@
           <datalist id="jenis-manual-list">
             <option value="SURAT KELUAR (MANUAL)">
             <option value="SURAT TUGAS (MANUAL)">
+            <option value="SPPD (MANUAL)">
             <option value="NOTA DINAS (MANUAL)">
             <option value="SURAT PENGANTAR (MANUAL)">
             <option value="SURAT PERMOHONAN (MANUAL)">
@@ -693,10 +822,11 @@
     <!-- PANEL KIRI: FORMULIR ISIAN -->
     <section class="editor-panel">
       <div class="form-group">
-        <label>1. Pilih Jenis Template Surat Dinas (14 Template)</label>
+        <label>1. Pilih Jenis Template Surat Dinas (15 Template)</label>
         <select id="jenis-surat" onchange="gantiTemplate()">
           <optgroup label="Kepegawaian & Kesiswaan">
             <option value="tugas">Surat Tugas (Auto-Fill GTK)</option>
+            <option value="sppd">SPPD / Perjalanan Dinas (2 Lembar, Auto-Fill GTK)</option>
             <option value="keterangan_siswa">Surat Keterangan Siswa Aktif (Auto-Fill Siswa)</option>
             <option value="keterangan_umum">Surat Keterangan (Umum / Pegawai / Alumni)</option>
             <option value="dispensasi">Surat Dispensasi Siswa (Auto-Fill Siswa)</option>
@@ -764,6 +894,7 @@
 
     <!-- PANEL KANAN: PRATINJAU KERTAS -->
     <section class="preview-wrapper">
+      <!-- Halaman 1 (Utama dengan Kop Surat) -->
       <div class="paper-sheet" id="paper-preview">
         <!-- Kop Surat Resmi dengan Logo Kiri (Riau) & Logo Kanan (Sekolah) -->
         <div class="kop-surat">
@@ -807,6 +938,11 @@
         </div>
 
         <div id="isi-surat"></div>
+      </div>
+
+      <!-- Halaman 2 (Khusus Dokumen 2 Lembar seperti SPPD Lembar ke-2 / Visum) -->
+      <div class="paper-sheet" id="paper-preview-2" style="display:none;">
+        <div id="isi-surat-2"></div>
       </div>
     </section>
   </main>
@@ -1018,6 +1154,7 @@
       if (!dateStr) return "....................";
       const bulan = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
       const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return dateStr;
       return `${d.getDate()} ${bulan[d.getMonth()]} ${d.getFullYear()}`;
     }
 
@@ -1081,7 +1218,7 @@
       renderSurat();
     }
 
-    // Definisi Lengkap 14 Template Surat Dinas
+    // Definisi Lengkap 15 Template Surat Dinas
     const templates = {
       tugas: {
         defaultTembusan: [
@@ -1138,6 +1275,274 @@
           ${blokTTD("Dikeluarkan di", d)}
           ${renderTembusanHTML()}
         `
+      },
+
+      sppd: {
+        fields: () => {
+          const defaultTgl = document.getElementById("tgl-surat")?.value || "";
+          return `
+            <div class="autofill-box">
+              <div class="form-group" style="margin-bottom:0;">
+                <label>Cari & Pilih Data GTK (Auto-Fill Pegawai)</label>
+                <input type="text" id="cari-gtk" placeholder="Ketik nama / NIP untuk memfilter..." oninput="filterDropdownGTK()" style="margin-bottom:6px;">
+                <select id="select-gtk" onchange="pilihGTK()">
+                  <option value="">-- Pilih Guru / Pegawai --</option>
+                </select>
+              </div>
+            </div>
+            ${buatInputNomor("094")}
+            <div class="grid-2">
+              <div class="form-group"><label>Kode No. (Kanan Atas)</label><input id="f-sppd-kodeno" value="" placeholder="Kosongkan utk titik-titik" oninput="renderSurat()"></div>
+              <div class="form-group"><label>Tingkat Peraturan Perjalanan</label><input id="f-sppd-tingkat" value="Tingkat C" oninput="renderSurat()"></div>
+            </div>
+            <div class="form-group"><label>1. Pejabat yang Memberi Perintah</label><input id="f-sppd-pejabat" value="Kepala SMA Negeri 2 Kampar" oninput="renderSurat()"></div>
+            <div class="form-group"><label>2. Nama Pegawai yang Diperintah</label><input id="f-nama" value="Ahmad Fauzi, S.Pd." oninput="renderSurat()"></div>
+            <div class="grid-2">
+              <div class="form-group"><label>NIP Pegawai</label><input id="f-nip" value="19860412 201001 1 009" oninput="renderSurat()"></div>
+              <div class="form-group"><label>3a. Pangkat dan Golongan</label><input id="f-pangkat" value="Penata Tk. I / III.d" oninput="renderSurat()"></div>
+            </div>
+            <div class="form-group"><label>3b. Jabatan</label><input id="f-jabatan" value="Guru Mata Pelajaran" oninput="renderSurat()"></div>
+            <div class="form-group"><label>4. Maksud Perjalanan Dinas</label><textarea id="f-sppd-maksud" style="min-height:58px;" oninput="renderSurat()">Mengikuti Rapat Koordinasi Penyusunan Perangkat Pembelajaran di Dinas Pendidikan Provinsi Riau</textarea></div>
+            <div class="form-group"><label>5. Alat Angkut yang Dipergunakan</label><input id="f-sppd-angkut" value="Kendaraan Roda Empat / Umum" oninput="renderSurat()"></div>
+            <div class="grid-2">
+              <div class="form-group"><label>6a. Tempat Berangkat</label><input id="f-sppd-berangkat" value="SMA Negeri 2 Kampar" oninput="renderSurat()"></div>
+              <div class="form-group"><label>6b. Tempat Tujuan</label><input id="f-sppd-tujuan" value="Pekanbaru" oninput="renderSurat()"></div>
+            </div>
+            <div class="form-group"><label>7a. Lamanya Perjalanan Dinas</label><input id="f-sppd-lama" value="1 (Satu) Hari" oninput="renderSurat()"></div>
+            <div class="grid-2">
+              <div class="form-group"><label>7b. Tanggal Berangkat</label><input type="date" id="f-sppd-tgl-berangkat" value="${defaultTgl}" onchange="renderSurat()"></div>
+              <div class="form-group"><label>7c. Tanggal Harus Kembali</label><input type="date" id="f-sppd-tgl-kembali" value="${defaultTgl}" onchange="renderSurat()"></div>
+            </div>
+            <div class="form-group"><label>8. Pengikut (Pisahkan baris jika lebih dari 1)</label><textarea id="f-sppd-pengikut" style="min-height:48px;" placeholder="Isi - jika tidak ada pengikut" oninput="renderSurat()">-</textarea></div>
+            <div class="grid-2">
+              <div class="form-group"><label>9a. Instansi (Anggaran)</label><input id="f-sppd-instansi" value="SMA Negeri 2 Kampar" oninput="renderSurat()"></div>
+              <div class="form-group"><label>9b. Mata Anggaran</label><input id="f-sppd-anggaran" value="Dana BOSP Reguler Tahun ${getTahunBerjalan()}" oninput="renderSurat()"></div>
+            </div>
+            <div class="form-group"><label>10. Keterangan Lain-lain</label><input id="f-sppd-ket" value="-" oninput="renderSurat()"></div>
+
+            <div class="sub-card" style="margin-bottom:0;">
+              <div class="sub-card-title"><span>Pengaturan Lembar ke-2 (Visum SPPD)</span></div>
+              <div class="form-group" style="margin-bottom:9px;">
+                <label>Isian Blok I Kiri</label>
+                <select id="f-sppd-i-kiri" onchange="renderSurat()">
+                  <option value="tampil">Tampilkan "Tiba di / Pada tanggal" (Sesuai Template Asli)</option>
+                  <option value="kosong">Kosongkan Blok I Kiri (Standar Visum Umum)</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom:9px;">
+                <label>Isian Blok II Kiri ("Tiba di")</label>
+                <select id="f-sppd-visum-ii" onchange="renderSurat()">
+                  <option value="kosong">Biarkan titik-titik (diisi di lokasi tujuan)</option>
+                  <option value="isi_tujuan">Isi otomatis dari Tempat Tujuan</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label>Catatan Lain-lain (Bawah Lembar ke-2)</label>
+                <textarea id="f-sppd-catatan" style="min-height:48px;" placeholder="Kosongkan jika diisi tulisan tangan..." oninput="renderSurat()"></textarea>
+              </div>
+            </div>
+          `;
+        },
+        render: (d) => {
+          const modeTTD = document.getElementById("mode-ttd").value;
+          const areaTTD = getAreaTTDOnly(d, false);
+          const kodeTampil = d.sppdKodeNo ? escapeHtml(d.sppdKodeNo) : "…………………………………";
+          const tglBerangkat = d.sppdTglBerangkat ? formatTanggalIndo(d.sppdTglBerangkat) : "…………………………………";
+          const tglKembali = d.sppdTglKembali ? formatTanggalIndo(d.sppdTglKembali) : "…………………………………";
+
+          return `
+            <div class="sppd-meta-top">
+              <table>
+                <tr><td>Lembar ke</td><td>:</td><td><b>1</b></td></tr>
+                <tr><td>Kode No.</td><td>:</td><td>${kodeTampil}</td></tr>
+                <tr><td>Nomor</td><td>:</td><td>${escapeHtml(d.nomor)}</td></tr>
+              </table>
+            </div>
+            <div class="sppd-title">
+              <div class="main">SURAT PERINTAH PERJALANAN DINAS</div>
+              <div class="sub">( S P P D )</div>
+            </div>
+            <table class="tabel-sppd">
+              <tr>
+                <td class="sppd-no">1.</td>
+                <td class="sppd-lbl">Pejabat yang memberi perintah</td>
+                <td>${escapeHtml(d.sppdPejabat)}</td>
+              </tr>
+              <tr>
+                <td class="sppd-no">2.</td>
+                <td class="sppd-lbl">Nama/Pegawai yang diperintah</td>
+                <td><b>${escapeHtml(d.nama)}</b>${d.nip ? `<br>NIP. ${escapeHtml(d.nip)}` : ""}</td>
+              </tr>
+              <tr>
+                <td class="sppd-no">3.</td>
+                <td class="sppd-lbl">a. Pangkat dan Golongan<br>b. Jabatan<br>c. Tingkat menurut peraturan perjalanan</td>
+                <td>a. ${escapeHtml(d.pangkat || "-")}<br>b. ${escapeHtml(d.jabatan || "-")}<br>c. ${escapeHtml(d.sppdTingkat || "-")}</td>
+              </tr>
+              <tr>
+                <td class="sppd-no">4.</td>
+                <td class="sppd-lbl">Maksud perjalanan dinas</td>
+                <td class="justify pre-line">${escapeHtml(d.sppdMaksud || "-")}</td>
+              </tr>
+              <tr>
+                <td class="sppd-no">5.</td>
+                <td class="sppd-lbl">Alat angkut yang dipergunakan</td>
+                <td>${escapeHtml(d.sppdAngkut || "-")}</td>
+              </tr>
+              <tr>
+                <td class="sppd-no">6.</td>
+                <td class="sppd-lbl">a. Tempat Berangkat<br>b. Tempat Tujuan</td>
+                <td>a. ${escapeHtml(d.sppdBerangkat || "-")}<br>b. ${escapeHtml(d.sppdTujuan || "-")}</td>
+              </tr>
+              <tr>
+                <td class="sppd-no">7.</td>
+                <td class="sppd-lbl">a. Lamanya perjalanan dinas<br>b. Tanggal berangkat<br>c. Tanggal harus kembali</td>
+                <td>a. ${escapeHtml(d.sppdLama || "-")}<br>b. ${escapeHtml(tglBerangkat)}<br>c. ${escapeHtml(tglKembali)}</td>
+              </tr>
+              <tr>
+                <td class="sppd-no">8.</td>
+                <td class="sppd-lbl">Pengikut</td>
+                <td class="pre-line">${escapeHtml(d.sppdPengikut || "-")}</td>
+              </tr>
+              <tr>
+                <td class="sppd-no">9.</td>
+                <td class="sppd-lbl">Pembebanan Anggaran<br>a. Instansi<br>b. Mata Anggaran</td>
+                <td>&nbsp;<br>a. ${escapeHtml(d.sppdInstansi || "-")}<br>b. ${escapeHtml(d.sppdAnggaran || "-")}</td>
+              </tr>
+              <tr>
+                <td class="sppd-no">10.</td>
+                <td class="sppd-lbl">Keterangan lain-lain</td>
+                <td class="pre-line">${escapeHtml(d.sppdKet || "-")}</td>
+              </tr>
+            </table>
+            <div class="sppd-ttd-1">
+              <div class="ttd-box">
+                Dikeluarkan di : Kampar<br>
+                Pada tanggal &nbsp;&nbsp;: ${escapeHtml(d.tglIndo)}<br>
+                Kepala Sekolah,
+                <div class="ttd-space ${modeTTD === "qr" ? "qr-mode" : ""}">${areaTTD}</div>
+                <b>${escapeHtml(d.kepsek)}</b><br>
+                NIP. ${escapeHtml(d.nipKepsek)}
+              </div>
+            </div>
+          `;
+        },
+        renderPage2: (d) => {
+          const modeTTD = document.getElementById("mode-ttd").value;
+          const areaTTDKompakt = modeTTD === "qr"
+            ? `<div class="visum-sign-qr">${getAreaTTDOnly(d, true)}</div>`
+            : `<div class="visum-sign-blank"></div>`;
+
+          const tglBerangkat = d.sppdTglBerangkat ? formatTanggalIndo(d.sppdTglBerangkat) : "…………………………";
+          const tglKembali = d.sppdTglKembali ? formatTanggalIndo(d.sppdTglKembali) : "…………………………";
+          const tujuanII = d.sppdVisumII === "isi_tujuan" && d.sppdTujuan
+            ? escapeHtml(d.sppdTujuan)
+            : "…………………………";
+
+          const blokIKiri = d.sppdIKiri === "tampil"
+            ? `
+              <table class="visum-inner">
+                <tr><td class="vlbl">Tiba di</td><td class="vsep">:</td><td>…………………………</td></tr>
+                <tr><td class="vlbl">Pada tanggal</td><td class="vsep">:</td><td>…………………………</td></tr>
+              </table>
+              <div class="visum-sign-blank"></div>
+              <div style="margin-top:4px;">( ……………………………….. )</div>
+            `
+            : `&nbsp;`;
+
+          const ttdKepsekLembar2 = `
+            <div class="visum-ttd-area">
+              Kepala SMAN 2 Kampar<br>
+              Kabupaten Kampar
+              ${areaTTDKompakt}
+              <b>${escapeHtml(d.kepsek)}</b><br>
+              NIP. ${escapeHtml(d.nipKepsek)}
+            </div>
+          `;
+
+          return `
+            <div class="sppd-lembar2-label">Lembar ke : <b>2</b></div>
+            <table class="tabel-sppd-visum">
+              <tr>
+                <td class="visum-no">I.</td>
+                <td class="visum-col">${blokIKiri}</td>
+                <td class="visum-col">
+                  <table class="visum-inner">
+                    <tr><td class="vlbl">No. SPPD</td><td class="vsep">:</td><td>${escapeHtml(d.nomor)}</td></tr>
+                    <tr><td class="vlbl">Berangkat dari</td><td class="vsep">:</td><td>${escapeHtml(d.sppdBerangkat || "…………………………")}<br><span style="font-size:8.2pt;">(tempat kedudukan)</span></td></tr>
+                    <tr><td class="vlbl">Pada tanggal</td><td class="vsep">:</td><td>${escapeHtml(tglBerangkat)}</td></tr>
+                    <tr><td class="vlbl">Ke</td><td class="vsep">:</td><td>${escapeHtml(d.sppdTujuan || "…………………………")}</td></tr>
+                  </table>
+                  ${ttdKepsekLembar2}
+                </td>
+              </tr>
+              <tr>
+                <td class="visum-no">II.</td>
+                <td class="visum-col">
+                  <table class="visum-inner">
+                    <tr><td class="vlbl">Tiba di</td><td class="vsep">:</td><td>${tujuanII}</td></tr>
+                    <tr><td class="vlbl">Pada tanggal</td><td class="vsep">:</td><td>…………………………</td></tr>
+                  </table>
+                  <div class="visum-sign-blank"></div>
+                  <div>( ……………………………….. )</div>
+                </td>
+                <td class="visum-col">
+                  <table class="visum-inner">
+                    <tr><td class="vlbl">Berangkat dari</td><td class="vsep">:</td><td>${tujuanII}</td></tr>
+                    <tr><td class="vlbl">Ke</td><td class="vsep">:</td><td>…………………………</td></tr>
+                    <tr><td class="vlbl">Pada tanggal</td><td class="vsep">:</td><td>…………………………</td></tr>
+                  </table>
+                  <div class="visum-sign-blank" style="height:36px;"></div>
+                  <div>( ……………………………….. )</div>
+                </td>
+              </tr>
+              <tr>
+                <td class="visum-no">III.</td>
+                <td class="visum-col">
+                  <table class="visum-inner">
+                    <tr><td class="vlbl">Tiba di</td><td class="vsep">:</td><td>…………………………</td></tr>
+                    <tr><td class="vlbl">Pada tanggal</td><td class="vsep">:</td><td>…………………………</td></tr>
+                  </table>
+                  <div class="visum-sign-blank"></div>
+                  <div>( ……………………………….. )</div>
+                </td>
+                <td class="visum-col">
+                  <table class="visum-inner">
+                    <tr><td class="vlbl">Berangkat dari</td><td class="vsep">:</td><td>…………………………</td></tr>
+                    <tr><td class="vlbl">Ke</td><td class="vsep">:</td><td>…………………………</td></tr>
+                    <tr><td class="vlbl">Pada tanggal</td><td class="vsep">:</td><td>…………………………</td></tr>
+                  </table>
+                  <div class="visum-sign-blank" style="height:36px;"></div>
+                  <div>( ……………………………….. )</div>
+                </td>
+              </tr>
+              <tr>
+                <td class="visum-no">IV.</td>
+                <td class="visum-col">
+                  <table class="visum-inner">
+                    <tr><td class="vlbl">Tiba kembali di</td><td class="vsep">:</td><td>${escapeHtml(d.sppdBerangkat || "…………………………")}<br><span style="font-size:8.2pt;">(tempat kedudukan)</span></td></tr>
+                    <tr><td class="vlbl">Pada tanggal</td><td class="vsep">:</td><td>${escapeHtml(tglKembali)}</td></tr>
+                  </table>
+                  <div style="height:26px;"></div>
+                  ${ttdKepsekLembar2}
+                </td>
+                <td class="visum-col">
+                  <div class="justify" style="margin-bottom:6px;">
+                    Telah diperiksa, dengan keterangan bahwa perjalanan tersebut di atas dilakukan atas perintah dan semata-mata untuk kepentingan Sekolah dalam waktu yang sesingkat-singkatnya.
+                  </div>
+                  ${ttdKepsekLembar2}
+                </td>
+              </tr>
+              <tr>
+                <td colspan="3">
+                  <div style="min-height:48px;">
+                    <b>Catatan lain-lain :</b>
+                    ${d.sppdCatatan ? `<div class="pre-line" style="margin-top:3px;">${escapeHtml(d.sppdCatatan)}</div>` : ""}
+                  </div>
+                </td>
+              </tr>
+            </table>
+          `;
+        }
       },
 
       keterangan_siswa: {
@@ -1913,10 +2318,10 @@
       const idx = document.getElementById("select-gtk").value;
       if (idx === "") return;
       const g = masterGTK[idx];
-      document.getElementById("f-nama").value = g.nama;
-      document.getElementById("f-nip").value = g.nip;
-      document.getElementById("f-pangkat").value = g.pangkat;
-      document.getElementById("f-jabatan").value = g.jabatan;
+      if (document.getElementById("f-nama")) document.getElementById("f-nama").value = g.nama;
+      if (document.getElementById("f-nip")) document.getElementById("f-nip").value = g.nip;
+      if (document.getElementById("f-pangkat")) document.getElementById("f-pangkat").value = g.pangkat;
+      if (document.getElementById("f-jabatan")) document.getElementById("f-jabatan").value = g.jabatan;
       renderSurat();
     }
 
@@ -1951,27 +2356,39 @@
       renderSurat();
     }
 
-    function getAreaTTDOnly(d) {
+    function getAreaTTDOnly(d, compact = false) {
       const modeTTD = document.getElementById("mode-ttd").value;
-      return modeTTD === "qr"
-        ? `<div class="qr-badge">
-             <div class="qr-wrapper">
-               <div id="qrcode-target"></div>
-               <img src="logo-sekolah.png" class="qr-center-logo" alt="Logo" onerror="this.style.display='none'">
-             </div>
-             <div>
-               <div style="font-weight:700; color:#0f172a; margin-bottom:2px;">DOKUMEN SAH ELEKTRONIK</div>
-               <div>Ditandatangani oleh:</div>
-               <div style="white-space:nowrap;">Kepala SMA Negeri 2 Kampar</div>
-               <div style="margin-top:2px;"><b>No: ${d.nomor}</b></div>
-             </div>
-           </div>`
-        : ``;
+      if (modeTTD !== "qr") return ``;
+      if (compact) {
+        return `<div class="qr-badge qr-compact">
+                  <div class="qr-wrapper qr-wrap-sm">
+                    <div class="qrcode-target" data-size="64"></div>
+                    <img src="logo-sekolah.png" class="qr-center-logo qr-logo-sm" alt="Logo" onerror="this.style.display='none'">
+                  </div>
+                  <div>
+                    <div style="font-weight:700; color:#0f172a; margin-bottom:1px;">SAH ELEKTRONIK</div>
+                    <div>Kepsek SMAN 2 Kampar</div>
+                    <div style="margin-top:1px; word-break:break-all;"><b>${escapeHtml(d.nomor)}</b></div>
+                  </div>
+                </div>`;
+      }
+      return `<div class="qr-badge">
+                <div class="qr-wrapper">
+                  <div class="qrcode-target" data-size="86"></div>
+                  <img src="logo-sekolah.png" class="qr-center-logo" alt="Logo" onerror="this.style.display='none'">
+                </div>
+                <div>
+                  <div style="font-weight:700; color:#0f172a; margin-bottom:2px;">DOKUMEN SAH ELEKTRONIK</div>
+                  <div>Ditandatangani oleh:</div>
+                  <div style="white-space:nowrap;">Kepala SMA Negeri 2 Kampar</div>
+                  <div style="margin-top:2px;"><b>No: ${escapeHtml(d.nomor)}</b></div>
+                </div>
+              </div>`;
     }
 
     function blokTTD(labelTempat, d) {
       const modeTTD = document.getElementById("mode-ttd").value;
-      const areaTTD = getAreaTTDOnly(d);
+      const areaTTD = getAreaTTDOnly(d, false);
 
       const barisTempat = labelTempat
         ? `${labelTempat} : Kampar<br>Pada Tanggal &nbsp;: ${d.tglIndo}<br>`
@@ -1991,52 +2408,55 @@
     }
 
     function renderQRCode(d) {
-      const target = document.getElementById("qrcode-target");
-      if (!target) return;
+      const targets = document.querySelectorAll(".qrcode-target");
+      if (!targets.length) return;
 
-      const payload = `SMAN 2 KAMPAR | SAH | No: ${d.nomor} | Tgl: ${d.tglIndo}`;
+      const payload = `SAH|${(d.kepsek || "").trim()}|${(d.nipKepsek || "").trim()}|${d.nomor}|${d.tglIndo}`;
 
-      if (typeof qrcode !== "undefined") {
-        try {
-          const qr = qrcode(0, "Q");
-          qr.addData(payload);
-          qr.make();
+      targets.forEach(target => {
+        const size = parseInt(target.dataset.size || "86", 10);
+        if (typeof qrcode !== "undefined") {
+          try {
+            const qr = qrcode(0, "Q");
+            qr.addData(payload);
+            qr.make();
 
-          const count = qr.getModuleCount();
-          const quiet = 2;
-          const total = count + quiet * 2;
-          const clearRadius = Math.floor(count * 0.12);
-          const center = (count - 1) / 2;
+            const count = qr.getModuleCount();
+            const quiet = 2;
+            const total = count + quiet * 2;
+            const clearRadius = Math.floor(count * 0.12);
+            const center = (count - 1) / 2;
 
-          let rects = "";
-          for (let r = 0; r < count; r++) {
-            for (let c = 0; c < count; c++) {
-              if (Math.abs(r - center) <= clearRadius && Math.abs(c - center) <= clearRadius) {
-                continue;
-              }
-              if (qr.isDark(r, c)) {
-                rects += `<rect x="${c + quiet}" y="${r + quiet}" width="1" height="1" fill="#000000"/>`;
+            let rects = "";
+            for (let r = 0; r < count; r++) {
+              for (let c = 0; c < count; c++) {
+                if (Math.abs(r - center) <= clearRadius && Math.abs(c - center) <= clearRadius) {
+                  continue;
+                }
+                if (qr.isDark(r, c)) {
+                  rects += `<rect x="${c + quiet}" y="${r + quiet}" width="1" height="1" fill="#000000"/>`;
+                }
               }
             }
+
+            target.innerHTML = `
+              <svg xmlns="http://www.w3.org/2000/svg"
+                   viewBox="0 0 ${total} ${total}"
+                   width="${size}" height="${size}"
+                   shape-rendering="crispEdges"
+                   style="display:block; width:${size}px; height:${size}px; background:#ffffff;">
+                <rect width="${total}" height="${total}" fill="#ffffff"/>
+                ${rects}
+              </svg>
+            `;
+            return;
+          } catch (err) {
+            console.error("QR SVG Error:", err);
           }
-
-          target.innerHTML = `
-            <svg xmlns="http://www.w3.org/2000/svg"
-                 viewBox="0 0 ${total} ${total}"
-                 width="86" height="86"
-                 shape-rendering="crispEdges"
-                 style="display:block; width:86px; height:86px; background:#ffffff;">
-              <rect width="${total}" height="${total}" fill="#ffffff"/>
-              ${rects}
-            </svg>
-          `;
-          return;
-        } catch (err) {
-          console.error("QR SVG Error:", err);
         }
-      }
 
-      target.innerHTML = `<div style="width:86px; height:86px; border:1px solid #000; display:flex; align-items:center; justify-content:center; font-size:7.5pt; font-weight:bold; text-align:center;">QR<br>VALID</div>`;
+        target.innerHTML = `<div style="width:${size}px; height:${size}px; border:1px solid #000; display:flex; align-items:center; justify-content:center; font-size:7pt; font-weight:bold; text-align:center;">QR<br>VALID</div>`;
+      });
     }
 
     function gantiTemplate() {
@@ -2056,12 +2476,13 @@
 
     function renderSurat() {
       const jenis = document.getElementById("jenis-surat").value;
+      const tpl = templates[jenis];
       const data = {
         tglIndo: formatTanggalIndo(document.getElementById("tgl-surat").value),
         kepsek: document.getElementById("nama-kepsek").value,
         nipKepsek: document.getElementById("nip-kepsek").value,
         nomor: getNomorLengkap(),
-        // Surat Tugas
+        // Surat Tugas & SPPD (data GTK)
         dasar: document.getElementById("f-dasar")?.value || "",
         nama: document.getElementById("f-nama")?.value || "",
         nip: document.getElementById("f-nip")?.value || "",
@@ -2070,6 +2491,24 @@
         untuk: document.getElementById("f-untuk")?.value || "",
         waktu: document.getElementById("f-waktu")?.value || "",
         tempat: document.getElementById("f-tempat")?.value || "",
+        // SPPD
+        sppdKodeNo: document.getElementById("f-sppd-kodeno")?.value || "",
+        sppdTingkat: document.getElementById("f-sppd-tingkat")?.value || "",
+        sppdPejabat: document.getElementById("f-sppd-pejabat")?.value || "",
+        sppdMaksud: document.getElementById("f-sppd-maksud")?.value || "",
+        sppdAngkut: document.getElementById("f-sppd-angkut")?.value || "",
+        sppdBerangkat: document.getElementById("f-sppd-berangkat")?.value || "",
+        sppdTujuan: document.getElementById("f-sppd-tujuan")?.value || "",
+        sppdLama: document.getElementById("f-sppd-lama")?.value || "",
+        sppdTglBerangkat: document.getElementById("f-sppd-tgl-berangkat")?.value || "",
+        sppdTglKembali: document.getElementById("f-sppd-tgl-kembali")?.value || "",
+        sppdPengikut: document.getElementById("f-sppd-pengikut")?.value || "",
+        sppdInstansi: document.getElementById("f-sppd-instansi")?.value || "",
+        sppdAnggaran: document.getElementById("f-sppd-anggaran")?.value || "",
+        sppdKet: document.getElementById("f-sppd-ket")?.value || "",
+        sppdIKiri: document.getElementById("f-sppd-i-kiri")?.value || "tampil",
+        sppdVisumII: document.getElementById("f-sppd-visum-ii")?.value || "kosong",
+        sppdCatatan: document.getElementById("f-sppd-catatan")?.value || "",
         // Keterangan Siswa, Dispensasi & Panggilan Ortu
         tapel: document.getElementById("f-tapel")?.value || "",
         namaSiswa: document.getElementById("f-nama-siswa")?.value || "",
@@ -2162,7 +2601,22 @@
         mengingat: document.getElementById("f-mengingat")?.value || "",
         kesatu: document.getElementById("f-kesatu")?.value || ""
       };
-      document.getElementById("isi-surat").innerHTML = templates[jenis].render(data);
+
+      document.getElementById("isi-surat").innerHTML = tpl.render(data);
+
+      // Tampilkan atau sembunyikan Halaman ke-2 (untuk SPPD)
+      const p2 = document.getElementById("paper-preview-2");
+      const isi2 = document.getElementById("isi-surat-2");
+      if (tpl.renderPage2) {
+        isi2.innerHTML = tpl.renderPage2(data);
+        p2.style.display = "block";
+        p2.classList.add("page-break");
+      } else {
+        isi2.innerHTML = "";
+        p2.style.display = "none";
+        p2.classList.remove("page-break");
+      }
+
       if (document.getElementById("mode-ttd").value === "qr") {
         renderQRCode(data);
       }
@@ -2172,6 +2626,7 @@
       const jenis = document.getElementById("jenis-surat").value;
       const map = {
         tugas: () => `Surat Tugas: ${document.getElementById("f-nama")?.value || ""} — ${document.getElementById("f-untuk")?.value || ""}`,
+        sppd: () => `SPPD: ${document.getElementById("f-nama")?.value || ""} ke ${document.getElementById("f-sppd-tujuan")?.value || ""} (${document.getElementById("f-sppd-maksud")?.value || ""})`,
         keterangan_siswa: () => `Surat Keterangan Siswa: ${document.getElementById("f-nama-siswa")?.value || ""} (${document.getElementById("f-keperluan")?.value || ""})`,
         keterangan_umum: () => `Surat Keterangan: ${document.getElementById("f-umum-nama")?.value || ""} (${document.getElementById("f-umum-keperluan")?.value || ""})`,
         dispensasi: () => `Dispensasi Siswa: ${document.getElementById("f-nama-siswa")?.value || ""} — ${document.getElementById("f-disp-kegiatan")?.value || ""}`,
